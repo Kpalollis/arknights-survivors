@@ -11,6 +11,9 @@ const healthLabel = document.querySelector("#health-label");
 const healthBar = document.querySelector("#health-bar");
 const xpLabel = document.querySelector("#xp-label");
 const xpBar = document.querySelector("#xp-bar");
+const characterSelectOverlay = document.querySelector("#character-select");
+const operatorChoice = document.querySelector("#operator-choice");
+const deployButton = document.querySelector("#deploy");
 const levelOverlay = document.querySelector("#level-overlay");
 const upgradeOptions = document.querySelector("#upgrade-options");
 const gameOverOverlay = document.querySelector("#game-over");
@@ -32,6 +35,7 @@ let height = 0;
 let lastFrame = 0;
 let spawnClock = 0;
 let state;
+let selectedCharacterId = null;
 
 function createState() {
   return {
@@ -41,7 +45,7 @@ function createState() {
     level: 1,
     xp: 0,
     nextXp: 5,
-    paused: false,
+    paused: true,
     over: false,
     player: {
       x: width / 2,
@@ -394,11 +398,30 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resize);
+operatorChoice.addEventListener("click", () => {
+  selectedCharacterId = "field-operator-01";
+  operatorChoice.classList.add("selected");
+  operatorChoice.setAttribute("aria-pressed", "true");
+  deployButton.disabled = false;
+  deployButton.innerHTML = 'DEPLOY OPERATOR <span aria-hidden="true">↗</span>';
+});
+deployButton.addEventListener("click", () => {
+  if (!selectedCharacterId) return;
+  characterSelectOverlay.classList.add("hidden");
+  state.paused = false;
+  lastFrame = performance.now();
+});
 document.querySelector("#restart").addEventListener("click", () => {
   gameOverOverlay.classList.add("hidden");
   levelOverlay.classList.add("hidden");
   state = createState();
   spawnClock = 0;
+  selectedCharacterId = null;
+  operatorChoice.classList.remove("selected");
+  operatorChoice.setAttribute("aria-pressed", "false");
+  deployButton.disabled = true;
+  deployButton.innerHTML = 'SELECT AN OPERATOR <span aria-hidden="true">↗</span>';
+  characterSelectOverlay.classList.remove("hidden");
   lastFrame = performance.now();
   updateHud();
 });

@@ -12,10 +12,11 @@ Open `index.html` in a modern browser. No build step or dependencies are needed.
 
 ## Controls
 
+- Select the available operator and press **Deploy** to start a run.
 - Move with **WASD** or the **arrow keys**.
 - Attacks are automatic.
 - Choose an upgrade with the mouse when you level up.
-- Start a new operation after being defeated with the on-screen button.
+- After defeat, choose the operator again to start a new operation.
 
 ## Artwork
 
