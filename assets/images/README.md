@@ -1,13 +1,11 @@
 # Game Images
 
 Create or add the game's image assets in this folder. Use transparent PNG files
-with centered artwork and no baked-in background. The current prototype still
-draws placeholder shapes; these filenames are the planned assets to wire into
-the game:
+with centered artwork and no baked-in background.
 
 | File | Suggested canvas | Use |
 | --- | ---: | --- |
-| `operator.png` | 128 × 128 px | Player character |
+| `image.png` | 860 × 860 px | Player character (currently used) |
 | `enemy.png` | 96 × 96 px | Basic enemy |
 | `projectile.png` | 32 × 32 px | Player projectile |
 | `xp-shard.png` | 32 × 32 px | Experience pickup |

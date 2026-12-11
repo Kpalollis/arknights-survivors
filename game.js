@@ -1,7 +1,11 @@
 const canvas = document.querySelector("#arena");
 const ctx = canvas.getContext("2d");
+const operatorImage = new Image();
+operatorImage.addEventListener("error", () => console.error("Could not load operator image: assets/images/image.png"));
+operatorImage.src = "assets/images/image.png";
 const timerElement = document.querySelector("#timer");
 const levelElement = document.querySelector("#level");
+const waveElement = document.querySelector("#wave");
 const killsElement = document.querySelector("#kills");
 const healthLabel = document.querySelector("#health-label");
 const healthBar = document.querySelector("#health-bar");
@@ -11,6 +15,9 @@ const levelOverlay = document.querySelector("#level-overlay");
 const upgradeOptions = document.querySelector("#upgrade-options");
 const gameOverOverlay = document.querySelector("#game-over");
 const keys = new Set();
+const waveDuration = 30;
+const baseEnemyHealth = 48;
+const enemyHealthPerWave = 24;
 
 const upgrades = [
   { name: "Heavy Hitter", description: "Increase projectile damage by 25%.", apply: (player) => { player.damage *= 1.25; } },
@@ -29,6 +36,7 @@ let state;
 function createState() {
   return {
     elapsed: 0,
+    wave: 1,
     kills: 0,
     level: 1,
     xp: 0,
@@ -85,6 +93,7 @@ function updateHud() {
   const player = state.player;
   timerElement.textContent = formatTime(state.elapsed);
   levelElement.textContent = String(state.level).padStart(2, "0");
+  waveElement.textContent = String(state.wave).padStart(2, "0");
   killsElement.textContent = state.kills;
   healthLabel.textContent = `${Math.ceil(player.health)} / ${player.maxHealth}`;
   healthBar.style.width = `${Math.max(0, player.health / player.maxHealth) * 100}%`;
@@ -101,13 +110,13 @@ function spawnEnemy() {
     { x: Math.random() * width, y: height + margin },
     { x: -margin, y: Math.random() * height },
   ][side];
-  const strength = 1 + Math.floor(state.elapsed / 35);
+  const maxHealth = baseEnemyHealth + (state.wave - 1) * enemyHealthPerWave;
   state.enemies.push({
     ...position,
     radius: 9 + Math.random() * 3,
     speed: 42 + Math.random() * 22 + Math.min(state.elapsed * 0.16, 28),
-    health: strength,
-    maxHealth: strength,
+    health: maxHealth,
+    maxHealth,
     damageClock: 0,
     hue: Math.random() < 0.5 ? "#d46d55" : "#c39350",
   });
@@ -196,6 +205,7 @@ function endGame() {
 function update(delta) {
   if (state.paused || state.over) return;
   state.elapsed += delta;
+  state.wave = Math.floor(state.elapsed / waveDuration) + 1;
   spawnClock += delta;
 
   const player = state.player;
@@ -332,6 +342,15 @@ function draw() {
     ctx.fillStyle = "#171b1b";
     ctx.arc(enemy.x, enemy.y, enemy.radius * 0.38, 0, Math.PI * 2);
     ctx.fill();
+
+    const barWidth = 30;
+    const barHeight = 4;
+    const barX = enemy.x - barWidth / 2;
+    const barY = enemy.y - enemy.radius - 9;
+    ctx.fillStyle = "rgb(9 13 14 / 90%)";
+    ctx.fillRect(barX, barY, barWidth, barHeight);
+    ctx.fillStyle = enemy.health / enemy.maxHealth > 0.35 ? "#87cdbd" : "#d56f58";
+    ctx.fillRect(barX, barY, barWidth * Math.max(0, enemy.health / enemy.maxHealth), barHeight);
   }
 
   for (const projectile of state.projectiles) {
@@ -353,19 +372,9 @@ function draw() {
 
   const player = state.player;
   const flicker = player.invulnerable > 0 && Math.floor(player.invulnerable * 16) % 2 === 0;
-  if (!flicker) {
-    ctx.beginPath();
-    ctx.fillStyle = "rgb(119 206 191 / 17%)";
-    ctx.arc(player.x, player.y, player.radius + 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.fillStyle = "#87cdbd";
-    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.fillStyle = "#1c3331";
-    ctx.arc(player.x, player.y, 4, 0, Math.PI * 2);
-    ctx.fill();
+  if (!flicker && operatorImage.complete && operatorImage.naturalWidth > 0) {
+    const spriteSize = 96;
+    ctx.drawImage(operatorImage, player.x - spriteSize / 2, player.y - spriteSize / 2, spriteSize, spriteSize);
   }
 }
 
