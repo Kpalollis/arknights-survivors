@@ -1,0 +1,170 @@
+:root {
+  color-scheme: dark;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: #e9ece9;
+  background: #101416;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  overflow: hidden;
+  background: #101416;
+}
+
+button { font: inherit; }
+
+.game-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  min-height: 420px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 48%, #202a2b 0, #151c1e 54%, #101416 100%);
+}
+
+#arena {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 30px 38px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(9 13 14 / 82%), transparent);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { color: #d6a957; font-size: 30px; }
+.eyebrow, .brand h1, .readout span, .bar-label, .controls, .panel h2 {
+  font-family: Impact, "Arial Narrow", sans-serif;
+  letter-spacing: 0.12em;
+}
+.eyebrow { margin: 0 0 3px; color: #8d9996; font-size: 11px; }
+.brand h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: 0.18em; }
+
+.readouts { display: flex; gap: clamp(18px, 4vw, 58px); padding-top: 3px; }
+.readout { display: grid; gap: 5px; text-align: right; }
+.readout span { color: #85908e; font-size: 10px; }
+.readout strong { font-size: 17px; font-weight: 500; }
+
+.status {
+  position: absolute;
+  z-index: 1;
+  top: 112px;
+  left: 38px;
+  width: min(230px, calc(100vw - 76px));
+  pointer-events: none;
+}
+.bar-label { display: flex; justify-content: space-between; margin-bottom: 6px; color: #b7bfbb; font-size: 11px; }
+.bar { height: 5px; overflow: hidden; background: #313b3b; }
+.bar-fill { height: 100%; transition: width 120ms linear; }
+.health-fill { background: #d56f58; }
+.xp-label { margin-top: 13px; }
+.xp-bar { height: 3px; }
+.xp-fill { background: #d6a957; }
+
+.controls {
+  position: absolute;
+  z-index: 1;
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transform: translateX(-50%);
+  color: #85908e;
+  font-size: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+kbd {
+  min-width: 19px;
+  padding: 3px 4px;
+  border: 1px solid #485352;
+  border-radius: 2px;
+  color: #dce1dc;
+  font: 10px ui-monospace, SFMono-Regular, Consolas, monospace;
+  text-align: center;
+}
+
+.overlay {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(7 10 11 / 74%);
+  backdrop-filter: blur(5px);
+}
+.hidden { display: none; }
+.panel { width: min(660px, 100%); text-align: center; }
+.panel .eyebrow { color: #d6a957; }
+.panel h2 { margin: 7px 0; font-size: clamp(27px, 5vw, 40px); font-weight: 700; }
+.panel-copy { margin: 0 0 25px; color: #a7b0ac; font-size: 13px; line-height: 1.7; }
+.upgrade-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.upgrade-card {
+  min-height: 155px;
+  padding: 18px 15px;
+  border: 1px solid #46514e;
+  border-radius: 3px;
+  color: #e9ece9;
+  background: linear-gradient(145deg, #202a2a, #171e1f);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, transform 120ms ease, background 120ms ease;
+}
+.upgrade-card:hover, .upgrade-card:focus-visible {
+  border-color: #d6a957;
+  background: #26302e;
+  transform: translateY(-3px);
+  outline: none;
+}
+.upgrade-number { display: block; margin-bottom: 16px; color: #d6a957; font-size: 11px; }
+.upgrade-card strong { display: block; margin-bottom: 7px; font: 600 21px Impact, "Arial Narrow", sans-serif; letter-spacing: 0.07em; }
+.upgrade-card span:last-child { color: #9da8a3; font-size: 11px; line-height: 1.6; }
+.game-over-panel { width: min(520px, 100%); }
+.game-over-panel .panel-copy strong { color: #e9ece9; }
+.restart-button {
+  padding: 13px 20px;
+  border: 1px solid #d6a957;
+  border-radius: 2px;
+  color: #101416;
+  background: #d6a957;
+  font: 700 14px Impact, "Arial Narrow", sans-serif;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+.restart-button:hover { background: #ebc477; }
+.restart-button span { margin-left: 12px; }
+
+@media (max-width: 600px) {
+  .hud { padding: 20px; }
+  .brand h1 { font-size: 21px; }
+  .brand-mark { font-size: 25px; }
+  .readouts { gap: 14px; }
+  .readout span { font-size: 8px; }
+  .readout strong { font-size: 14px; }
+  .status { top: 92px; left: 20px; }
+  .upgrade-options { grid-template-columns: 1fr; gap: 8px; }
+  .upgrade-card { min-height: auto; padding: 12px 14px; }
+  .upgrade-number { display: inline-block; margin: 0 10px 0 0; }
+  .upgrade-card strong { display: inline; margin: 0 8px 0 0; font-size: 18px; }
+  .upgrade-card span:last-child { font-size: 10px; }
+  .panel-copy { margin-bottom: 16px; font-size: 12px; }
+  .controls { bottom: 16px; font-size: 9px; }
+}

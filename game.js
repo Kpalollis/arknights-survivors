@@ -1,0 +1,400 @@
+const canvas = document.querySelector("#arena");
+const ctx = canvas.getContext("2d");
+const timerElement = document.querySelector("#timer");
+const levelElement = document.querySelector("#level");
+const killsElement = document.querySelector("#kills");
+const healthLabel = document.querySelector("#health-label");
+const healthBar = document.querySelector("#health-bar");
+const xpLabel = document.querySelector("#xp-label");
+const xpBar = document.querySelector("#xp-bar");
+const levelOverlay = document.querySelector("#level-overlay");
+const upgradeOptions = document.querySelector("#upgrade-options");
+const gameOverOverlay = document.querySelector("#game-over");
+const keys = new Set();
+
+const upgrades = [
+  { name: "Heavy Hitter", description: "Increase projectile damage by 25%.", apply: (player) => { player.damage *= 1.25; } },
+  { name: "Rapid Targeting", description: "Attack 20% more often.", apply: (player) => { player.fireDelay *= 0.8; } },
+  { name: "Reinforced Armor", description: "Restore 30 health and increase maximum health.", apply: (player) => { player.maxHealth += 30; player.health = Math.min(player.maxHealth, player.health + 30); } },
+  { name: "Lightweight Gear", description: "Increase movement speed by 15%.", apply: (player) => { player.speed *= 1.15; } },
+  { name: "Extended Magazine", description: "Projectiles pierce one additional enemy.", apply: (player) => { player.pierce += 1; } },
+];
+
+let width = 0;
+let height = 0;
+let lastFrame = 0;
+let spawnClock = 0;
+let state;
+
+function createState() {
+  return {
+    elapsed: 0,
+    kills: 0,
+    level: 1,
+    xp: 0,
+    nextXp: 5,
+    paused: false,
+    over: false,
+    player: {
+      x: width / 2,
+      y: height / 2,
+      radius: 12,
+      speed: 220,
+      health: 100,
+      maxHealth: 100,
+      damage: 24,
+      fireDelay: 0.48,
+      fireClock: 0,
+      pierce: 0,
+      invulnerable: 0,
+    },
+    enemies: [],
+    projectiles: [],
+    shards: [],
+    particles: [],
+    backgroundMarks: Array.from({ length: 75 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      size: Math.random() * 2 + 1,
+      alpha: Math.random() * 0.22 + 0.04,
+    })),
+  };
+}
+
+function resize() {
+  const ratio = Math.min(window.devicePixelRatio || 1, 2);
+  width = window.innerWidth;
+  height = window.innerHeight;
+  canvas.width = Math.floor(width * ratio);
+  canvas.height = Math.floor(height * ratio);
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${height}px`;
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  if (state) {
+    state.player.x = Math.min(Math.max(state.player.x, 20), width - 20);
+    state.player.y = Math.min(Math.max(state.player.y, 20), height - 20);
+  }
+}
+
+function formatTime(seconds) {
+  const wholeSeconds = Math.floor(seconds);
+  return `${String(Math.floor(wholeSeconds / 60)).padStart(2, "0")}:${String(wholeSeconds % 60).padStart(2, "0")}`;
+}
+
+function updateHud() {
+  const player = state.player;
+  timerElement.textContent = formatTime(state.elapsed);
+  levelElement.textContent = String(state.level).padStart(2, "0");
+  killsElement.textContent = state.kills;
+  healthLabel.textContent = `${Math.ceil(player.health)} / ${player.maxHealth}`;
+  healthBar.style.width = `${Math.max(0, player.health / player.maxHealth) * 100}%`;
+  xpLabel.textContent = `${state.xp} / ${state.nextXp}`;
+  xpBar.style.width = `${state.xp / state.nextXp * 100}%`;
+}
+
+function spawnEnemy() {
+  const side = Math.floor(Math.random() * 4);
+  const margin = 30;
+  const position = [
+    { x: Math.random() * width, y: -margin },
+    { x: width + margin, y: Math.random() * height },
+    { x: Math.random() * width, y: height + margin },
+    { x: -margin, y: Math.random() * height },
+  ][side];
+  const strength = 1 + Math.floor(state.elapsed / 35);
+  state.enemies.push({
+    ...position,
+    radius: 9 + Math.random() * 3,
+    speed: 42 + Math.random() * 22 + Math.min(state.elapsed * 0.16, 28),
+    health: strength,
+    maxHealth: strength,
+    damageClock: 0,
+    hue: Math.random() < 0.5 ? "#d46d55" : "#c39350",
+  });
+}
+
+function nearestEnemy() {
+  let target = null;
+  let nearestDistance = Infinity;
+  for (const enemy of state.enemies) {
+    const distance = Math.hypot(enemy.x - state.player.x, enemy.y - state.player.y);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      target = enemy;
+    }
+  }
+  return target;
+}
+
+function fireAt(target) {
+  const dx = target.x - state.player.x;
+  const dy = target.y - state.player.y;
+  const distance = Math.hypot(dx, dy) || 1;
+  state.projectiles.push({
+    x: state.player.x,
+    y: state.player.y,
+    vx: dx / distance * 510,
+    vy: dy / distance * 510,
+    radius: 4,
+    damage: state.player.damage,
+    pierce: state.player.pierce,
+    hit: new Set(),
+  });
+}
+
+function collectShard(shard) {
+  state.xp += shard.value;
+  while (state.xp >= state.nextXp) {
+    state.xp -= state.nextXp;
+    state.level += 1;
+    state.nextXp = Math.ceil(state.nextXp * 1.36);
+    showUpgradeChoices();
+    break;
+  }
+}
+
+function showUpgradeChoices() {
+  state.paused = true;
+  levelOverlay.classList.remove("hidden");
+  upgradeOptions.replaceChildren();
+  const choices = [...upgrades].sort(() => Math.random() - 0.5).slice(0, 3);
+  choices.forEach((upgrade, index) => {
+    const button = document.createElement("button");
+    button.className = "upgrade-card";
+    button.innerHTML = `<span class="upgrade-number">0${index + 1}</span><strong>${upgrade.name}</strong><span>${upgrade.description}</span>`;
+    button.addEventListener("click", () => {
+      upgrade.apply(state.player);
+      levelOverlay.classList.add("hidden");
+      state.paused = false;
+      updateHud();
+    }, { once: true });
+    upgradeOptions.append(button);
+  });
+  upgradeOptions.querySelector("button")?.focus();
+}
+
+function defeatEnemy(enemy) {
+  const index = state.enemies.indexOf(enemy);
+  if (index === -1) return;
+  state.enemies.splice(index, 1);
+  state.kills += 1;
+  state.shards.push({ x: enemy.x, y: enemy.y, radius: 5, value: 1 });
+  for (let i = 0; i < 5; i += 1) {
+    const angle = Math.random() * Math.PI * 2;
+    state.particles.push({ x: enemy.x, y: enemy.y, vx: Math.cos(angle) * 55, vy: Math.sin(angle) * 55, life: 0.3, color: enemy.hue });
+  }
+}
+
+function endGame() {
+  state.over = true;
+  document.querySelector("#final-time").textContent = formatTime(state.elapsed);
+  document.querySelector("#final-kills").textContent = state.kills;
+  gameOverOverlay.classList.remove("hidden");
+  document.querySelector("#restart").focus();
+}
+
+function update(delta) {
+  if (state.paused || state.over) return;
+  state.elapsed += delta;
+  spawnClock += delta;
+
+  const player = state.player;
+  let moveX = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
+  let moveY = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
+  const moveLength = Math.hypot(moveX, moveY) || 1;
+  if (moveX || moveY) {
+    player.x += moveX / moveLength * player.speed * delta;
+    player.y += moveY / moveLength * player.speed * delta;
+  }
+  player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
+  player.y = Math.max(player.radius, Math.min(height - player.radius, player.y));
+  player.invulnerable = Math.max(0, player.invulnerable - delta);
+
+  const spawnDelay = Math.max(0.28, 1.05 - state.elapsed * 0.006);
+  while (spawnClock >= spawnDelay) {
+    spawnClock -= spawnDelay;
+    if (state.enemies.length < 65) spawnEnemy();
+  }
+
+  player.fireClock -= delta;
+  const target = nearestEnemy();
+  if (target && player.fireClock <= 0) {
+    fireAt(target);
+    player.fireClock = player.fireDelay;
+  }
+
+  for (const enemy of state.enemies) {
+    const dx = player.x - enemy.x;
+    const dy = player.y - enemy.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    if (distance > player.radius + enemy.radius - 1) {
+      enemy.x += dx / distance * enemy.speed * delta;
+      enemy.y += dy / distance * enemy.speed * delta;
+    } else if (player.invulnerable <= 0) {
+      player.health -= 12;
+      player.invulnerable = 0.65;
+      if (player.health <= 0) {
+        player.health = 0;
+        endGame();
+        break;
+      }
+    }
+  }
+
+  for (const projectile of state.projectiles) {
+    projectile.x += projectile.vx * delta;
+    projectile.y += projectile.vy * delta;
+    for (const enemy of state.enemies) {
+      if (projectile.hit.has(enemy)) continue;
+      if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < projectile.radius + enemy.radius) {
+        enemy.health -= projectile.damage;
+        projectile.hit.add(enemy);
+        projectile.pierce -= 1;
+        if (enemy.health <= 0) defeatEnemy(enemy);
+        if (projectile.pierce < 0) {
+          projectile.expired = true;
+          break;
+        }
+      }
+    }
+  }
+  state.projectiles = state.projectiles.filter((shot) => !shot.expired && shot.x > -20 && shot.x < width + 20 && shot.y > -20 && shot.y < height + 20);
+
+  for (const shard of state.shards) {
+    const distance = Math.hypot(player.x - shard.x, player.y - shard.y);
+    if (distance < 75) {
+      shard.x += (player.x - shard.x) / (distance || 1) * (190 + (75 - distance) * 4) * delta;
+      shard.y += (player.y - shard.y) / (distance || 1) * (190 + (75 - distance) * 4) * delta;
+    }
+    if (distance < player.radius + shard.radius + 3) {
+      shard.collected = true;
+      collectShard(shard);
+      if (state.paused) break;
+    }
+  }
+  state.shards = state.shards.filter((shard) => !shard.collected);
+
+  for (const particle of state.particles) {
+    particle.x += particle.vx * delta;
+    particle.y += particle.vy * delta;
+    particle.life -= delta;
+  }
+  state.particles = state.particles.filter((particle) => particle.life > 0);
+  updateHud();
+}
+
+function drawBackground() {
+  ctx.fillStyle = "#151c1e";
+  ctx.fillRect(0, 0, width, height);
+  const gridSize = 48;
+  const offsetX = (state.player.x * 0.08) % gridSize;
+  const offsetY = (state.player.y * 0.08) % gridSize;
+  ctx.strokeStyle = "rgb(170 190 180 / 5%)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = -gridSize + offsetX; x < width; x += gridSize) {
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, height);
+  }
+  for (let y = -gridSize + offsetY; y < height; y += gridSize) {
+    ctx.moveTo(0, y);
+    ctx.lineTo(width, y);
+  }
+  ctx.stroke();
+  for (const mark of state.backgroundMarks) {
+    ctx.fillStyle = `rgb(213 169 87 / ${mark.alpha})`;
+    ctx.fillRect(mark.x, mark.y, mark.size, mark.size);
+  }
+}
+
+function draw() {
+  drawBackground();
+
+  for (const shard of state.shards) {
+    ctx.save();
+    ctx.translate(shard.x, shard.y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = "#e2bd67";
+    ctx.fillRect(-shard.radius / 2, -shard.radius / 2, shard.radius, shard.radius);
+    ctx.restore();
+  }
+
+  for (const enemy of state.enemies) {
+    ctx.beginPath();
+    ctx.fillStyle = `${enemy.hue}30`;
+    ctx.arc(enemy.x, enemy.y, enemy.radius + 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.fillStyle = enemy.hue;
+    ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.fillStyle = "#171b1b";
+    ctx.arc(enemy.x, enemy.y, enemy.radius * 0.38, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  for (const projectile of state.projectiles) {
+    ctx.beginPath();
+    ctx.fillStyle = "#f3d37e";
+    ctx.shadowColor = "#e9b64e";
+    ctx.shadowBlur = 12;
+    ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  for (const particle of state.particles) {
+    ctx.globalAlpha = Math.max(0, particle.life / 0.3);
+    ctx.fillStyle = particle.color;
+    ctx.fillRect(particle.x, particle.y, 3, 3);
+  }
+  ctx.globalAlpha = 1;
+
+  const player = state.player;
+  const flicker = player.invulnerable > 0 && Math.floor(player.invulnerable * 16) % 2 === 0;
+  if (!flicker) {
+    ctx.beginPath();
+    ctx.fillStyle = "rgb(119 206 191 / 17%)";
+    ctx.arc(player.x, player.y, player.radius + 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.fillStyle = "#87cdbd";
+    ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.fillStyle = "#1c3331";
+    ctx.arc(player.x, player.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+function frame(timestamp) {
+  const delta = Math.min((timestamp - lastFrame) / 1000 || 0, 0.05);
+  lastFrame = timestamp;
+  update(delta);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
+  keys.add(key);
+});
+window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+window.addEventListener("blur", () => keys.clear());
+window.addEventListener("resize", resize);
+document.querySelector("#restart").addEventListener("click", () => {
+  gameOverOverlay.classList.add("hidden");
+  levelOverlay.classList.add("hidden");
+  state = createState();
+  spawnClock = 0;
+  lastFrame = performance.now();
+  updateHud();
+});
+
+resize();
+state = createState();
+updateHud();
+requestAnimationFrame(frame);

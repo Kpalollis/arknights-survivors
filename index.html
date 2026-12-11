@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101416">
+    <title>Last Light — Operator Survival</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <canvas id="arena" aria-label="Battle arena"></canvas>
+
+      <header class="hud">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <div>
+            <p class="eyebrow">OPERATION ZONE 07</p>
+            <h1>LAST LIGHT</h1>
+          </div>
+        </div>
+        <div class="readouts">
+          <div class="readout"><span>TIME</span><strong id="timer">00:00</strong></div>
+          <div class="readout"><span>LEVEL</span><strong id="level">01</strong></div>
+          <div class="readout"><span>ELIMINATIONS</span><strong id="kills">0</strong></div>
+        </div>
+      </header>
+
+      <section class="status">
+        <div class="bar-label"><span>HEALTH</span><span id="health-label">100 / 100</span></div>
+        <div class="bar"><div id="health-bar" class="bar-fill health-fill"></div></div>
+        <div class="bar-label xp-label"><span>EXPERIENCE</span><span id="xp-label">0 / 5</span></div>
+        <div class="bar xp-bar"><div id="xp-bar" class="bar-fill xp-fill"></div></div>
+      </section>
+
+      <p class="controls">MOVE <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> OR <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></p>
+
+      <section id="level-overlay" class="overlay hidden" aria-live="polite">
+        <div class="panel">
+          <p class="eyebrow">NEW ABILITY</p>
+          <h2>CHOOSE AN UPGRADE</h2>
+          <p class="panel-copy">Your operator adapts. Choose a tactical advantage.</p>
+          <div id="upgrade-options" class="upgrade-options"></div>
+        </div>
+      </section>
+
+      <section id="game-over" class="overlay hidden" aria-live="polite">
+        <div class="panel game-over-panel">
+          <p class="eyebrow">OPERATION ENDED</p>
+          <h2>THE ZONE LOST ITS LIGHT</h2>
+          <p class="panel-copy">You survived for <strong id="final-time">00:00</strong> and eliminated <strong id="final-kills">0</strong> enemies.</p>
+          <button id="restart" class="restart-button">START NEW OPERATION <span aria-hidden="true">↗</span></button>
+        </div>
+      </section>
+    </main>
+    <script src="game.js"></script>
+  </body>
+</html>
