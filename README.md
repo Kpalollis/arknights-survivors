@@ -20,6 +20,8 @@ Open `index.html` in a modern browser. No build step or dependencies are needed.
 
 ## Artwork
 
-The player character uses `assets/images/image.png`. Add other game images in
+Choose between two operators, with portraits from `assets/images/image.png` and
+`assets/images/image copy.png`. Add other game images in
 [`assets/images/`](assets/images/); see its README for suggested filenames and
-image specifications.
+image specifications. Enemies use the sprite in
+`assets/images/image copy 2.png`.

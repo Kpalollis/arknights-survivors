@@ -38,22 +38,10 @@
 
       <section id="character-select" class="overlay selection-overlay" aria-live="polite">
         <div class="panel selection-panel">
-          <p class="eyebrow">ROSTER // 1 OPERATOR AVAILABLE</p>
+          <p class="eyebrow">ROSTER // 2 OPERATORS AVAILABLE</p>
           <h2>SELECT OPERATOR</h2>
           <p class="panel-copy">Choose an operator to deploy into the zone.</p>
-          <div class="character-roster">
-            <button id="operator-choice" class="character-card" type="button" aria-pressed="false">
-              <span class="character-portrait">
-                <img src="assets/images/image.png" alt="Available operator">
-              </span>
-              <span class="character-info">
-                <span class="character-role">AVAILABLE OPERATOR</span>
-                <strong>FIELD OPERATOR 01</strong>
-                <span>Automatic attacks · Ranged combat</span>
-              </span>
-              <span class="selection-mark" aria-hidden="true">+</span>
-            </button>
-          </div>
+          <div id="character-roster" class="character-roster"></div>
           <button id="deploy" class="restart-button deploy-button" type="button" disabled>
             SELECT AN OPERATOR <span aria-hidden="true">↗</span>
           </button>

@@ -1,8 +1,17 @@
 const canvas = document.querySelector("#arena");
 const ctx = canvas.getContext("2d");
-const operatorImage = new Image();
-operatorImage.addEventListener("error", () => console.error("Could not load operator image: assets/images/image.png"));
-operatorImage.src = "assets/images/image.png";
+const characters = [
+  { id: "field-operator-01", name: "FIELD OPERATOR 01", imagePath: "assets/images/image.png" },
+  { id: "field-operator-02", name: "FIELD OPERATOR 02", imagePath: "assets/images/image copy.png" },
+].map((character) => {
+  const image = new Image();
+  image.addEventListener("error", () => console.error(`Could not load operator image: ${character.imagePath}`));
+  image.src = character.imagePath;
+  return { ...character, image };
+});
+const enemyImage = new Image();
+enemyImage.addEventListener("error", () => console.error("Could not load enemy image: assets/images/image copy 2.png"));
+enemyImage.src = "assets/images/image copy 2.png";
 const timerElement = document.querySelector("#timer");
 const levelElement = document.querySelector("#level");
 const waveElement = document.querySelector("#wave");
@@ -12,7 +21,7 @@ const healthBar = document.querySelector("#health-bar");
 const xpLabel = document.querySelector("#xp-label");
 const xpBar = document.querySelector("#xp-bar");
 const characterSelectOverlay = document.querySelector("#character-select");
-const operatorChoice = document.querySelector("#operator-choice");
+const characterRoster = document.querySelector("#character-roster");
 const deployButton = document.querySelector("#deploy");
 const levelOverlay = document.querySelector("#level-overlay");
 const upgradeOptions = document.querySelector("#upgrade-options");
@@ -103,6 +112,47 @@ function updateHud() {
   healthBar.style.width = `${Math.max(0, player.health / player.maxHealth) * 100}%`;
   xpLabel.textContent = `${state.xp} / ${state.nextXp}`;
   xpBar.style.width = `${state.xp / state.nextXp * 100}%`;
+}
+
+function selectCharacter(characterId) {
+  selectedCharacterId = characterId;
+  for (const card of characterRoster.querySelectorAll(".character-card")) {
+    const isSelected = card.dataset.characterId === characterId;
+    card.classList.toggle("selected", isSelected);
+    card.setAttribute("aria-pressed", String(isSelected));
+  }
+  deployButton.disabled = false;
+  deployButton.innerHTML = 'DEPLOY OPERATOR <span aria-hidden="true">↗</span>';
+}
+
+function renderCharacterRoster() {
+  for (const [index, character] of characters.entries()) {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "character-card";
+    card.dataset.characterId = character.id;
+    card.setAttribute("aria-pressed", "false");
+
+    const portrait = document.createElement("span");
+    portrait.className = "character-portrait";
+    const image = document.createElement("img");
+    image.src = character.imagePath;
+    image.alt = `Portrait of ${character.name}`;
+    portrait.append(image);
+
+    const info = document.createElement("span");
+    info.className = "character-info";
+    info.innerHTML = `<span class="character-role">AVAILABLE OPERATOR 0${index + 1}</span><strong>${character.name}</strong><span>Automatic attacks · Ranged combat</span>`;
+
+    const mark = document.createElement("span");
+    mark.className = "selection-mark";
+    mark.setAttribute("aria-hidden", "true");
+    mark.textContent = "+";
+
+    card.append(portrait, info, mark);
+    card.addEventListener("click", () => selectCharacter(character.id));
+    characterRoster.append(card);
+  }
 }
 
 function spawnEnemy() {
@@ -334,23 +384,29 @@ function draw() {
   }
 
   for (const enemy of state.enemies) {
-    ctx.beginPath();
-    ctx.fillStyle = `${enemy.hue}30`;
-    ctx.arc(enemy.x, enemy.y, enemy.radius + 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.fillStyle = enemy.hue;
-    ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.fillStyle = "#171b1b";
-    ctx.arc(enemy.x, enemy.y, enemy.radius * 0.38, 0, Math.PI * 2);
-    ctx.fill();
+    const spriteWidth = enemyImage.naturalWidth || enemy.radius * 2;
+    const spriteHeight = enemyImage.naturalHeight || enemy.radius * 2;
+    if (enemyImage.complete && enemyImage.naturalWidth > 0) {
+      ctx.drawImage(enemyImage, enemy.x - spriteWidth / 2, enemy.y - spriteHeight / 2, spriteWidth, spriteHeight);
+    } else {
+      ctx.beginPath();
+      ctx.fillStyle = `${enemy.hue}30`;
+      ctx.arc(enemy.x, enemy.y, enemy.radius + 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = enemy.hue;
+      ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = "#171b1b";
+      ctx.arc(enemy.x, enemy.y, enemy.radius * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     const barWidth = 30;
     const barHeight = 4;
     const barX = enemy.x - barWidth / 2;
-    const barY = enemy.y - enemy.radius - 9;
+    const barY = enemy.y - spriteHeight / 2 - 7;
     ctx.fillStyle = "rgb(9 13 14 / 90%)";
     ctx.fillRect(barX, barY, barWidth, barHeight);
     ctx.fillStyle = enemy.health / enemy.maxHealth > 0.35 ? "#87cdbd" : "#d56f58";
@@ -376,9 +432,10 @@ function draw() {
 
   const player = state.player;
   const flicker = player.invulnerable > 0 && Math.floor(player.invulnerable * 16) % 2 === 0;
-  if (!flicker && operatorImage.complete && operatorImage.naturalWidth > 0) {
+  const selectedCharacter = characters.find((character) => character.id === selectedCharacterId);
+  if (!flicker && selectedCharacter?.image.complete && selectedCharacter.image.naturalWidth > 0) {
     const spriteSize = 96;
-    ctx.drawImage(operatorImage, player.x - spriteSize / 2, player.y - spriteSize / 2, spriteSize, spriteSize);
+    ctx.drawImage(selectedCharacter.image, player.x - spriteSize / 2, player.y - spriteSize / 2, spriteSize, spriteSize);
   }
 }
 
@@ -398,13 +455,6 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resize);
-operatorChoice.addEventListener("click", () => {
-  selectedCharacterId = "field-operator-01";
-  operatorChoice.classList.add("selected");
-  operatorChoice.setAttribute("aria-pressed", "true");
-  deployButton.disabled = false;
-  deployButton.innerHTML = 'DEPLOY OPERATOR <span aria-hidden="true">↗</span>';
-});
 deployButton.addEventListener("click", () => {
   if (!selectedCharacterId) return;
   characterSelectOverlay.classList.add("hidden");
@@ -417,8 +467,10 @@ document.querySelector("#restart").addEventListener("click", () => {
   state = createState();
   spawnClock = 0;
   selectedCharacterId = null;
-  operatorChoice.classList.remove("selected");
-  operatorChoice.setAttribute("aria-pressed", "false");
+  for (const card of characterRoster.querySelectorAll(".character-card")) {
+    card.classList.remove("selected");
+    card.setAttribute("aria-pressed", "false");
+  }
   deployButton.disabled = true;
   deployButton.innerHTML = 'SELECT AN OPERATOR <span aria-hidden="true">↗</span>';
   characterSelectOverlay.classList.remove("hidden");
@@ -427,6 +479,7 @@ document.querySelector("#restart").addEventListener("click", () => {
 });
 
 resize();
+renderCharacterRoster();
 state = createState();
 updateHud();
 requestAnimationFrame(frame);

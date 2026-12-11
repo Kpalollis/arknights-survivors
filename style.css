@@ -117,15 +117,17 @@ kbd {
 .panel h2 { margin: 7px 0; font-size: clamp(27px, 5vw, 40px); font-weight: 700; }
 .panel-copy { margin: 0 0 25px; color: #a7b0ac; font-size: 13px; line-height: 1.7; }
 .selection-panel { width: min(560px, 100%); }
-.character-roster { display: grid; gap: 10px; }
+.selection-overlay { overflow-y: auto; }
+.character-roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
 .character-card {
   display: grid;
-  grid-template-columns: 100px 1fr auto;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 132px auto;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
-  min-height: 150px;
-  padding: 10px 18px 10px 10px;
+  min-height: 220px;
+  padding: 10px 14px;
   border: 1px solid #46514e;
   border-radius: 3px;
   color: #e9ece9;
@@ -139,13 +141,13 @@ kbd {
   background: #26302e;
   outline: none;
 }
-.character-portrait { display: grid; place-items: center; height: 128px; overflow: hidden; background: rgb(9 13 14 / 42%); }
+.character-portrait { display: grid; grid-column: 1 / -1; place-items: center; width: 100%; height: 130px; overflow: hidden; background: rgb(9 13 14 / 42%); }
 .character-portrait img { width: 100%; height: 100%; object-fit: contain; }
-.character-info { display: grid; gap: 8px; }
+.character-info { display: grid; grid-column: 1; gap: 8px; }
 .character-role { color: #d6a957; font-size: 10px; letter-spacing: 0.1em; }
 .character-info strong { font: 600 22px Impact, "Arial Narrow", sans-serif; letter-spacing: 0.07em; }
 .character-info > span:last-child { color: #9da8a3; font-size: 11px; }
-.selection-mark { color: #d6a957; font-size: 24px; }
+.selection-mark { grid-column: 2; grid-row: 2; color: #d6a957; font-size: 24px; }
 .character-card.selected .selection-mark { font-size: 0; }
 .character-card.selected .selection-mark::after { content: "✓"; font-size: 20px; }
 .deploy-button { margin-top: 18px; }
@@ -199,7 +201,7 @@ kbd {
   .readout span { font-size: 8px; }
   .readout strong { font-size: 12px; }
   .status { top: 92px; left: 20px; }
-  .character-card { grid-template-columns: 72px 1fr auto; gap: 11px; min-height: 120px; padding: 8px 12px 8px 8px; }
+  .character-card { grid-template-rows: 104px auto; gap: 8px; min-height: 180px; padding: 8px 12px; }
   .character-portrait { height: 104px; }
   .character-info strong { font-size: 18px; }
   .character-info > span:last-child { font-size: 10px; }
