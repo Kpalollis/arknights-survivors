@@ -41,7 +41,26 @@
         <div class="boss-bar"><div id="boss-bar" class="boss-bar-fill"></div></div>
       </section>
 
+      <section id="mission-status" class="mission-status" aria-live="polite">
+        <span>MISSION OBJECTIVE</span>
+        <strong id="mission-objective">REACH THE DOCTOR'S SHIP</strong>
+        <div class="mission-progress"><div id="mission-progress-bar"></div></div>
+      </section>
+
+      <canvas id="minimap" class="minimap" width="150" height="150" aria-label="Minimap"></canvas>
+
+      <div id="mobile-controls" class="mobile-controls" aria-label="Movement controls">
+        <button type="button" data-key="arrowup" aria-label="Move up">▲</button>
+        <button type="button" data-key="arrowleft" aria-label="Move left">◀</button>
+        <button type="button" data-key="arrowdown" aria-label="Move down">▼</button>
+        <button type="button" data-key="arrowright" aria-label="Move right">▶</button>
+      </div>
+      <button id="mobile-ability" class="mobile-ability" type="button" aria-label="Trigger operator ability">ABILITY</button>
+
       <p class="controls">MOVE <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> OR <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></p>
+
+      <div id="combo-meter" class="combo-meter hidden"><strong id="combo-count">0</strong><span>COMBO</span></div>
+      <div id="blessing-banner" class="blessing-banner hidden"></div>
 
       <section id="story-intro" class="overlay story-intro" aria-live="polite">
         <div class="story-vignette" aria-hidden="true"></div>
@@ -68,6 +87,11 @@
           <p class="eyebrow">ROSTER // 2 OPERATORS AVAILABLE</p>
           <h2>SELECT OPERATOR</h2>
           <p class="panel-copy">Choose an operator to deploy into the zone.</p>
+          <div id="meta-progress" class="meta-progress" aria-live="polite">
+            <span>RUNS <strong id="meta-runs">0</strong></span>
+            <span>KILLS <strong id="meta-kills">0</strong></span>
+            <span>WINS <strong id="meta-wins">0</strong></span>
+          </div>
           <div id="character-roster" class="character-roster"></div>
           <button id="deploy" class="restart-button deploy-button" type="button" disabled>
             SELECT AN OPERATOR <span aria-hidden="true">↗</span>
@@ -89,7 +113,33 @@
           <p class="eyebrow">OPERATION ENDED</p>
           <h2>THE ZONE LOST ITS LIGHT</h2>
           <p class="panel-copy">You survived for <strong id="final-time">00:00</strong> and eliminated <strong id="final-kills">0</strong> enemies.</p>
+          <p class="panel-copy run-stats">LEVEL <strong id="final-level">1</strong> · COMBO <strong id="final-combo">0</strong></p>
           <button id="restart" class="restart-button">START NEW OPERATION <span aria-hidden="true">↗</span></button>
+        </div>
+      </section>
+
+      <section id="victory" class="overlay hidden" aria-live="polite">
+        <div class="panel game-over-panel">
+          <p class="eyebrow">MISSION COMPLETE</p>
+          <h2>THE DOCTOR IS SAFE</h2>
+          <p class="panel-copy">The Doctor's ship was reached. Frost Nova and PATRIOT held the line.</p>
+          <p class="panel-copy run-stats">TIME <strong id="victory-time">00:00</strong> · ELIMINATIONS <strong id="victory-kills">0</strong></p>
+          <button id="victory-restart" class="restart-button">NEW OPERATION <span aria-hidden="true">↗</span></button>
+        </div>
+      </section>
+
+      <section id="pause-overlay" class="overlay hidden" aria-live="polite">
+        <div class="panel pause-panel">
+          <p class="eyebrow">OPERATION PAUSED</p>
+          <h2>FIELD MENU</h2>
+          <button id="resume-game" class="restart-button">RESUME <span aria-hidden="true">↗</span></button>
+          <div class="settings-grid">
+            <label>Master Volume <input id="volume-setting" type="range" min="0" max="100" value="50"></label>
+            <label>Screen Shake <input id="shake-setting" type="checkbox" checked></label>
+            <label>Damage Numbers <input id="numbers-setting" type="checkbox" checked></label>
+            <label>Reduced Effects <input id="effects-setting" type="checkbox"></label>
+          </div>
+          <button id="pause-restart" class="restart-button secondary-button">RETURN TO ROSTER</button>
         </div>
       </section>
     </main>

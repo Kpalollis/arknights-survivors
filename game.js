@@ -60,6 +60,18 @@ const bossStatus = document.querySelector("#boss-status");
 const bossName = document.querySelector("#boss-name");
 const bossHealthLabel = document.querySelector("#boss-health-label");
 const bossBar = document.querySelector("#boss-bar");
+const missionObjective = document.querySelector("#mission-objective");
+const missionProgressBar = document.querySelector("#mission-progress-bar");
+const victoryOverlay = document.querySelector("#victory");
+const minimap = document.querySelector("#minimap");
+const minimapContext = minimap.getContext("2d");
+const comboMeter = document.querySelector("#combo-meter");
+const comboCount = document.querySelector("#combo-count");
+const blessingBanner = document.querySelector("#blessing-banner");
+const pauseOverlay = document.querySelector("#pause-overlay");
+const metaRuns = document.querySelector("#meta-runs");
+const metaKills = document.querySelector("#meta-kills");
+const metaWins = document.querySelector("#meta-wins");
 const characterSelectOverlay = document.querySelector("#character-select");
 const characterRoster = document.querySelector("#character-roster");
 const deployButton = document.querySelector("#deploy");
@@ -106,6 +118,13 @@ const rangedUpgrades = [
   { name: "Twin Shot", description: "Fire an additional projectile at a 12-degree angle.", apply: (player) => { player.projectileCount += 1; } },
   { name: "High Velocity", description: "Increase projectile speed by 30%.", apply: (player) => { player.projectileSpeed *= 1.3; } },
   { name: "Overclocked Optics", description: "Attack 30% faster with improved accuracy.", apply: (player) => { player.fireDelay *= 0.7; } },
+];
+
+const evolutionUpgrades = [
+  { name: "Evolution: Absolute Zero", description: "Frost Nova gains wider ice coverage and longer freeze.", apply: (player) => { player.frostNovaBolts += 7; player.abilityRange += 70; player.frostNovaDuration += 1; } },
+  { name: "Evolution: Royal Spear", description: "The spear gains 3 pierces and 70% damage.", apply: (player) => { player.spearPierce += 3; player.spearDamage *= 1.7; } },
+  { name: "Relic: Ember Sign", description: "Gain 12% damage and 15 maximum health.", apply: (player) => { player.damage *= 1.12; player.maxHealth += 15; player.health += 15; } },
+  { name: "Relic: Silent Bell", description: "Gain 10% critical chance and 25 health.", apply: (player) => { player.critChance = Math.min(0.9, player.critChance + 0.1); player.maxHealth += 25; player.health += 25; } },
 ];
 
 let width = 0;
@@ -175,6 +194,17 @@ function createState() {
     meleeEffects: [],
     abilityEffects: [],
     bossClock: 60,
+    victoryTime: 300,
+    priestessClock: 300,
+    priestessSpawned: false,
+    combo: 0,
+    comboClock: 0,
+    blessingClock: 30,
+    damageNumbers: [],
+    relics: [],
+    metaProgress: loadMetaProgress(),
+    allies: [],
+    hazards: [],
     backgroundMarks: Array.from({ length: 75 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -268,6 +298,81 @@ function formatTime(seconds) {
   return `${String(Math.floor(wholeSeconds / 60)).padStart(2, "0")}:${String(wholeSeconds % 60).padStart(2, "0")}`;
 }
 
+function drawMinimap() {
+  if (!minimapContext || !state) return;
+  minimapContext.clearRect(0, 0, minimap.width, minimap.height);
+  minimapContext.fillStyle = "rgba(9, 13, 14, 0.92)";
+  minimapContext.beginPath();
+  minimapContext.arc(75, 75, 74, 0, Math.PI * 2);
+  minimapContext.fill();
+  minimapContext.strokeStyle = "rgba(214, 169, 87, 0.35)";
+  minimapContext.stroke();
+  const viewRange = 900;
+  for (const enemy of state.enemies) {
+    const dx = enemy.x - state.player.x;
+    const dy = enemy.y - state.player.y;
+    if (Math.abs(dx) > viewRange || Math.abs(dy) > viewRange) continue;
+    const x = 75 + dx / viewRange * 68;
+    const y = 75 + dy / viewRange * 68;
+    minimapContext.fillStyle = enemy.enemyType === "priestess"
+      ? "#bd78d7"
+      : enemy.enemyType === "boss"
+        ? "#d77d55"
+        : enemy.enemyType === "elite"
+          ? "#82cbb7"
+          : "#b85f4e";
+    minimapContext.beginPath();
+    minimapContext.arc(x, y, enemy.enemyType === "priestess" ? 5 : 2.5, 0, Math.PI * 2);
+    minimapContext.fill();
+  }
+  minimapContext.fillStyle = "#f3d37e";
+  minimapContext.beginPath();
+  minimapContext.arc(75, 75, 4, 0, Math.PI * 2);
+  minimapContext.fill();
+}
+
+function loadMetaProgress() {
+  try {
+    return JSON.parse(localStorage.getItem("last-light-meta") || '{"runs":0,"kills":0,"wins":0}');
+  } catch (_) {
+    return { runs: 0, kills: 0, wins: 0 };
+  }
+}
+
+function saveMetaProgress() {
+  try {
+    localStorage.setItem("last-light-meta", JSON.stringify(state.metaProgress));
+  } catch (_) {}
+  updateMetaProgress();
+}
+
+function updateMetaProgress() {
+  if (!metaRuns || !metaKills || !metaWins) return;
+  metaRuns.textContent = state?.metaProgress?.runs || 0;
+  metaKills.textContent = state?.metaProgress?.kills || 0;
+  metaWins.textContent = state?.metaProgress?.wins || 0;
+}
+
+function playTone(frequency, duration, type = "sine") {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const audio = playTone.context || (playTone.context = new AudioContextClass());
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.type = type;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.035, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start();
+    oscillator.stop(audio.currentTime + duration);
+  } catch (_) {
+    // Audio is optional.
+  }
+}
+
 function updateHud() {
   const player = state.player;
   timerElement.textContent = formatTime(state.elapsed);
@@ -288,10 +393,12 @@ function updateHud() {
     abilityLabel.textContent = remaining > 0 ? `${remaining.toFixed(1)}S` : "READY";
     abilityBar.style.width = `${Math.max(0, 1 - remaining / player.abilityCooldown) * 100}%`;
   }
-  const boss = state.enemies.find((enemy) => enemy.enemyType === "boss");
+  const boss = state.enemies.find((enemy) => enemy.enemyType === "boss" || enemy.enemyType === "priestess");
   if (boss) {
     bossStatus.classList.remove("hidden");
-    bossName.textContent = "ELITE BOSS // IRON CROWN";
+    bossName.textContent = boss.enemyType === "priestess"
+      ? "PRIESTESS // THE FINAL WARD"
+      : "ELITE BOSS // IRON CROWN";
     bossHealthLabel.textContent = `${Math.ceil(boss.health)} / ${boss.maxHealth}`;
     bossBar.style.width = `${Math.max(0, boss.health / boss.maxHealth) * 100}%`;
   } else {
@@ -394,6 +501,27 @@ function spawnBoss() {
     animationTime: Math.random() * Math.PI * 2,
     slowClock: 0,
   });
+}
+
+function spawnPriestess() {
+  const maxHealth = (baseEnemyHealth + 10 * enemyHealthPerWave) * 18;
+  state.enemies.push({
+    x: state.player.x + width * 0.42,
+    y: state.player.y - height * 0.42,
+    radius: 48,
+    speed: 36,
+    health: maxHealth,
+    maxHealth,
+    damageClock: 0,
+    hue: "#9d79bd",
+    enemyType: "priestess",
+    animationTime: 0,
+    slowClock: 0,
+    phaseTwo: false,
+    volleyClock: 2,
+  });
+  missionObjective.textContent = "DEFEAT THE PRIESTESS";
+  bossName.textContent = "PRIESTESS // THE FINAL WARD";
 }
 
 function nearestEnemy() {
@@ -526,7 +654,12 @@ function showUpgradeChoices() {
       ? !upgrade.name.startsWith("Unlock:")
       : upgrade.name.startsWith("Unlock:")
   );
-  const pool = [...commonUpgrades, ...characterUpgrades, ...availablePersonalUpgrades];
+  const pool = [
+    ...commonUpgrades,
+    ...characterUpgrades,
+    ...availablePersonalUpgrades,
+    ...(state.level >= 3 ? evolutionUpgrades : []),
+  ];
   const choices = pool.sort(() => Math.random() - 0.5).slice(0, 3);
   choices.forEach((upgrade, index) => {
     const button = document.createElement("button");
@@ -539,6 +672,8 @@ function showUpgradeChoices() {
           ? "PERSONAL"
         : rangedPersonalUpgrades.includes(upgrade)
           ? "PERSONAL"
+        : evolutionUpgrades.includes(upgrade)
+          ? "EVOLUTION"
         : "COMMON";
     button.innerHTML = `<span class="upgrade-number">0${index + 1} // ${category}</span><strong>${upgrade.name}</strong><span>${upgrade.description}</span>`;
     button.addEventListener("click", () => {
@@ -552,11 +687,23 @@ function showUpgradeChoices() {
   upgradeOptions.querySelector("button")?.focus();
 }
 
+function enemyDamage(enemy, damage) {
+  enemy.health -= damage;
+  if (document.querySelector("#numbers-setting")?.checked) {
+    state.damageNumbers.push({ x: enemy.x, y: enemy.y, text: String(Math.round(damage)), life: 0.65 });
+  }
+  if (enemy.health <= 0) defeatEnemy(enemy);
+}
+
 function defeatEnemy(enemy) {
   const index = state.enemies.indexOf(enemy);
   if (index === -1) return;
   state.enemies.splice(index, 1);
   state.kills += 1;
+  if (enemy.enemyType === "priestess") endVictory();
+  state.metaProgress.kills += 1;
+  state.combo += 1;
+  state.comboClock = 3;
   if (state.player.killHeal > 0) {
     state.player.health = Math.min(state.player.maxHealth, state.player.health + state.player.killHeal);
   }
@@ -578,21 +725,124 @@ function defeatEnemy(enemy) {
 
 function endGame() {
   state.over = true;
+  saveMetaProgress();
   document.querySelector("#final-time").textContent = formatTime(state.elapsed);
   document.querySelector("#final-kills").textContent = state.kills;
+  document.querySelector("#final-level").textContent = state.level;
+  document.querySelector("#final-combo").textContent = state.combo;
   gameOverOverlay.classList.remove("hidden");
   document.querySelector("#restart").focus();
+  playTone(110, 0.35, "sawtooth");
+}
+
+function endVictory() {
+  state.over = true;
+  state.victory = true;
+  state.metaProgress.wins += 1;
+  saveMetaProgress();
+  victoryOverlay.classList.remove("hidden");
+  document.querySelector("#victory-time").textContent = formatTime(state.elapsed);
+  document.querySelector("#victory-kills").textContent = state.kills;
+  document.querySelector("#victory-restart").focus();
+  playTone(523, 0.12, "triangle");
+  setTimeout(() => playTone(659, 0.14, "triangle"), 140);
+  setTimeout(() => playTone(784, 0.22, "triangle"), 300);
 }
 
 function update(delta) {
   if (state.paused || state.over) return;
   state.elapsed += delta;
   state.wave = Math.floor(state.elapsed / waveDuration) + 1;
+  state.comboClock -= delta;
+  if (state.comboClock <= 0) state.combo = 0;
+  if (state.combo > 1) {
+    comboMeter.classList.remove("hidden");
+    comboCount.textContent = `${state.combo}x`;
+  } else {
+    comboMeter.classList.add("hidden");
+  }
+
+  state.blessingClock -= delta;
+  if (state.blessingClock <= 0) {
+    const blessings = [
+      ["LAST LIGHT", () => { state.player.damage *= 1.08; }],
+      ["SPEED CURRENT", () => { state.player.speed *= 1.1; }],
+      ["RECOVERY FIELD", () => { state.player.health = state.player.maxHealth; }],
+      ["IRON ECHO", () => { state.player.damageReduction = Math.min(0.6, state.player.damageReduction + 0.08); }],
+    ];
+    const blessing = blessings[Math.floor(Math.random() * blessings.length)];
+    blessing[1]();
+    blessingBanner.textContent = blessing[0];
+    blessingBanner.classList.remove("hidden");
+    setTimeout(() => blessingBanner.classList.add("hidden"), 2200);
+    state.blessingClock = 30;
+  }
+
+  for (const number of state.damageNumbers) {
+    number.y -= 26 * delta;
+    number.life -= delta;
+  }
+  state.damageNumbers = state.damageNumbers.filter((number) => number.life > 0);
+
+  if (state.elapsed >= 300 && !state.priestessSpawned) {
+    spawnPriestess();
+    state.priestessSpawned = true;
+  }
+  const progress = Math.min(1, state.elapsed / state.victoryTime);
+  missionProgressBar.style.width = `${progress * 100}%`;
+  if (state.elapsed < 90) missionObjective.textContent = "REACH THE OUTER CHECKPOINT";
+  else if (state.elapsed < 180) missionObjective.textContent = "CROSS THE COLLAPSED ZONE";
+  else if (state.elapsed < 300) missionObjective.textContent = "REACH THE DOCTOR'S SHIP";
   spawnClock += delta;
   state.bossClock -= delta;
   if (state.bossClock <= 0) {
     spawnBoss();
     state.bossClock = 60;
+  }
+
+  state.hazardClock = (state.hazardClock || 12) - delta;
+  if (state.hazardClock <= 0) {
+    state.hazards.push({
+      x: state.player.x + (Math.random() - 0.5) * width * 0.8,
+      y: state.player.y + (Math.random() - 0.5) * height * 0.8,
+      radius: 62,
+      warn: 1.2,
+      life: 4,
+      damageCooldown: 0,
+    });
+    state.hazardClock = 12;
+  }
+
+  for (const hazard of state.hazards) {
+    hazard.warn -= delta;
+    hazard.life -= delta;
+    hazard.damageCooldown -= delta;
+    if (hazard.warn <= 0 && hazard.life > 0 && hazard.damageCooldown <= 0
+      && Math.hypot(state.player.x - hazard.x, state.player.y - hazard.y) < hazard.radius) {
+      state.player.health -= 8 * (1 - state.player.damageReduction);
+      hazard.damageCooldown = 0.8;
+      if (state.player.health <= 0) endGame();
+    }
+  }
+  state.hazards = state.hazards.filter((hazard) => hazard.life > 0);
+
+  if (state.elapsed > 150 && state.allies.length === 0) {
+    state.allies.push({ type: "RHODES MEDIC", fireClock: 0, healClock: 0 });
+  }
+  for (const ally of state.allies) {
+    ally.fireClock -= delta;
+    ally.healClock -= delta;
+    if (ally.fireClock <= 0) {
+      const target = nearestEnemy();
+      if (target) {
+        enemyDamage(target, 12);
+        ally.fireClock = 1.8;
+      }
+    }
+    if (ally.healClock <= 0) {
+      state.player.health = Math.min(state.player.maxHealth, state.player.health + 3);
+      ally.healClock = 4;
+    }
   }
 
   const player = state.player;
@@ -669,13 +919,41 @@ function update(delta) {
     const dy = player.y - enemy.y;
     const distance = Math.hypot(dx, dy) || 1;
     enemy.animationTime += delta * 7;
+    if (enemy.enemyType === "priestess") {
+      if (!enemy.phaseTwo && enemy.health / enemy.maxHealth <= 0.5) {
+        enemy.phaseTwo = true;
+        enemy.speed *= 1.35;
+        blessingBanner.textContent = "PRIESTESS // PHASE TWO";
+        blessingBanner.classList.remove("hidden");
+        setTimeout(() => blessingBanner.classList.add("hidden"), 2200);
+      }
+      enemy.volleyClock -= delta;
+      if (enemy.volleyClock <= 0) {
+        for (let index = 0; index < (enemy.phaseTwo ? 16 : 10); index += 1) {
+          const angle = index / (enemy.phaseTwo ? 16 : 10) * Math.PI * 2;
+          state.projectiles.push({
+            x: enemy.x,
+            y: enemy.y,
+            vx: Math.cos(angle) * (enemy.phaseTwo ? 360 : 280),
+            vy: Math.sin(angle) * (enemy.phaseTwo ? 360 : 280),
+            radius: 5,
+            damage: enemy.phaseTwo ? 18 : 14,
+            pierce: 0,
+            hit: new Set(),
+            life: 4,
+            enemyShot: true,
+          });
+        }
+        enemy.volleyClock = enemy.phaseTwo ? 2.2 : 3.5;
+      }
+    }
     enemy.slowClock = Math.max(0, enemy.slowClock - delta);
     const enemySpeed = enemy.speed * (enemy.slowClock > 0 ? 0.35 : 1);
     if (distance > player.radius + enemy.radius - 1) {
       enemy.x += dx / distance * enemySpeed * delta;
       enemy.y += dy / distance * enemySpeed * delta;
     } else if (player.invulnerable <= 0) {
-      const contactDamage = enemy.enemyType === "boss" ? 28 : enemy.enemyType === "elite" ? 18 : 12;
+      const contactDamage = enemy.enemyType === "priestess" ? 38 : enemy.enemyType === "boss" ? 28 : enemy.enemyType === "elite" ? 18 : 12;
       player.health -= contactDamage * (1 - player.damageReduction);
       player.invulnerable = 0.65;
       if (player.health <= 0) {
@@ -690,6 +968,14 @@ function update(delta) {
     projectile.x += projectile.vx * delta;
     projectile.y += projectile.vy * delta;
     projectile.life -= delta;
+    if (projectile.enemyShot
+      && Math.hypot(projectile.x - state.player.x, projectile.y - state.player.y) < projectile.radius + state.player.radius
+      && state.player.invulnerable <= 0) {
+      state.player.health -= projectile.damage * (1 - state.player.damageReduction);
+      state.player.invulnerable = 0.45;
+      projectile.expired = true;
+      if (state.player.health <= 0) endGame();
+    }
     for (const enemy of state.enemies) {
       if (projectile.hit.has(enemy)) continue;
       if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < projectile.radius + enemy.radius) {
@@ -799,6 +1085,33 @@ function draw() {
   const cameraX = state.player.x - width / 2;
   const cameraY = state.player.y - height / 2;
 
+  for (const number of state.damageNumbers) {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, number.life / 0.65);
+    ctx.fillStyle = "#f4d9a0";
+    ctx.font = "700 12px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(number.text, number.x - cameraX, number.y - cameraY);
+    ctx.restore();
+  }
+
+  for (const hazard of state.hazards) {
+    const screenX = hazard.x - cameraX;
+    const screenY = hazard.y - cameraY;
+    ctx.save();
+    ctx.translate(screenX, screenY);
+    ctx.globalAlpha = hazard.warn > 0 ? 0.35 : 0.7;
+    ctx.fillStyle = hazard.warn > 0 ? "#d4a357" : "#cf5d47";
+    ctx.beginPath();
+    ctx.arc(0, 0, hazard.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#f1c16c";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([8, 8]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   for (const shard of state.shards) {
     ctx.save();
     ctx.translate(shard.x - cameraX, shard.y - cameraY);
@@ -809,7 +1122,7 @@ function draw() {
   }
 
   for (const enemy of state.enemies) {
-    const enemyScale = enemy.enemyType === "boss" ? 3.2 : enemy.enemyType === "elite" ? 1.9 : 1.35;
+    const enemyScale = enemy.enemyType === "priestess" ? 4.2 : enemy.enemyType === "boss" ? 3.2 : enemy.enemyType === "elite" ? 1.9 : 1.35;
     const spriteWidth = (enemyImage.naturalWidth || enemy.radius * 2) * enemyScale;
     const spriteHeight = (enemyImage.naturalHeight || enemy.radius * 2) * enemyScale;
     const enemyBob = Math.sin(enemy.animationTime) * 2;
@@ -968,6 +1281,7 @@ function frame(timestamp) {
   lastFrame = timestamp;
   update(delta);
   draw();
+  drawMinimap();
   requestAnimationFrame(frame);
 }
 
@@ -975,6 +1289,16 @@ window.addEventListener("keydown", (event) => {
   const key = event.key.toLowerCase();
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) event.preventDefault();
   keys.add(key);
+  if (key === "escape" && selectedCharacterId && !state.over) {
+    if (pauseOverlay.classList.contains("hidden")) {
+      pauseOverlay.classList.remove("hidden");
+      state.paused = true;
+    } else {
+      pauseOverlay.classList.add("hidden");
+      state.paused = false;
+      lastFrame = performance.now();
+    }
+  }
 });
 window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
@@ -998,6 +1322,9 @@ window.addEventListener("keydown", (event) => {
 });
 deployButton.addEventListener("click", () => {
   if (!selectedCharacterId) return;
+  playTone(440, 0.12, "triangle");
+  state.metaProgress.runs += 1;
+  saveMetaProgress();
   const selectedCharacter = characters.find((character) => character.id === selectedCharacterId);
   state.player.melee = Boolean(selectedCharacter?.melee);
   if (state.player.melee) {
@@ -1011,6 +1338,72 @@ deployButton.addEventListener("click", () => {
   state.paused = false;
   lastFrame = performance.now();
 });
+document.querySelector("#resume-game").addEventListener("click", () => {
+  pauseOverlay.classList.add("hidden");
+  state.paused = false;
+  lastFrame = performance.now();
+});
+document.querySelector("#pause-restart").addEventListener("click", () => {
+  pauseOverlay.classList.add("hidden");
+  gameOverOverlay.classList.add("hidden");
+  levelOverlay.classList.add("hidden");
+  state = createState();
+  spawnClock = 0;
+  selectedCharacterId = null;
+  deployButton.disabled = true;
+  deployButton.innerHTML = 'SELECT AN OPERATOR <span aria-hidden="true">↗</span>';
+  characterSelectOverlay.classList.remove("hidden");
+  updateHud();
+});
+document.querySelector("#victory-restart").addEventListener("click", () => {
+  victoryOverlay.classList.add("hidden");
+  gameOverOverlay.classList.add("hidden");
+  levelOverlay.classList.add("hidden");
+  state = createState();
+  spawnClock = 0;
+  selectedCharacterId = null;
+  for (const card of characterRoster.querySelectorAll(".character-card")) {
+    card.classList.remove("selected");
+    card.setAttribute("aria-pressed", "false");
+  }
+  deployButton.disabled = true;
+  deployButton.innerHTML = 'SELECT AN OPERATOR <span aria-hidden="true">↗</span>';
+  storyIntro.classList.add("hidden");
+  characterSelectOverlay.classList.remove("hidden");
+  lastFrame = performance.now();
+  updateHud();
+});
+for (const setting of document.querySelectorAll(".settings-grid input")) {
+  setting.addEventListener("change", () => {
+    const settings = {
+      volume: document.querySelector("#volume-setting").value,
+      shake: document.querySelector("#shake-setting").checked,
+      numbers: document.querySelector("#numbers-setting").checked,
+      effects: document.querySelector("#effects-setting").checked,
+    };
+    try { localStorage.setItem("last-light-settings", JSON.stringify(settings)); } catch (_) {}
+  });
+}
+
+document.querySelector("#mobile-ability").addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  if (!state.player.abilityUnlocked) return;
+  if (state.player.abilityClock <= 0) {
+    triggerCharacterAbility();
+    if (!state.player.frostNovaLocked) state.player.abilityClock = state.player.abilityCooldown;
+  }
+});
+
+for (const button of document.querySelectorAll(".mobile-controls button")) {
+  const key = button.dataset.key;
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    keys.add(key);
+  });
+  button.addEventListener("pointerup", () => keys.delete(key));
+  button.addEventListener("pointercancel", () => keys.delete(key));
+  button.addEventListener("pointerleave", () => keys.delete(key));
+}
 document.querySelector("#restart").addEventListener("click", () => {
   gameOverOverlay.classList.add("hidden");
   levelOverlay.classList.add("hidden");
@@ -1033,5 +1426,12 @@ resize();
 renderCharacterRoster();
 renderStorySlide();
 state = createState();
+try {
+  const settings = JSON.parse(localStorage.getItem("last-light-settings") || "{}");
+  if (settings.volume !== undefined) document.querySelector("#volume-setting").value = settings.volume;
+  if (settings.shake !== undefined) document.querySelector("#shake-setting").checked = settings.shake;
+  if (settings.numbers !== undefined) document.querySelector("#numbers-setting").checked = settings.numbers;
+  if (settings.effects !== undefined) document.querySelector("#effects-setting").checked = settings.effects;
+} catch (_) {}
 updateHud();
 requestAnimationFrame(frame);
