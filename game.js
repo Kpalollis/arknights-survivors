@@ -1,8 +1,36 @@
 const canvas = document.querySelector("#arena");
 const ctx = canvas.getContext("2d");
+const rangedPersonalUpgrades = [
+  { name: "Orbital Amplifier", description: "Pulse Barrage fires 2 more volleys.", apply: (player) => { player.abilityBolts += 2; } },
+  { name: "Pulse Accelerator", description: "Pulse Barrage cooldown is reduced by 15%.", apply: (player) => { player.abilityCooldown *= 0.85; } },
+  { name: "Charged Rounds", description: "Pulse Barrage damage increases by 50%.", apply: (player) => { player.abilityDamage *= 1.5; } },
+  { name: "Kinetic Core", description: "Gain 12% movement speed while firing.", apply: (player) => { player.speed *= 1.12; } },
+];
+
+const meleePersonalUpgrades = [
+  { name: "Crescent Edge", description: "Blade Surge deals 50% more damage.", apply: (player) => { player.abilityDamage *= 1.5; } },
+  { name: "Fury Circuit", description: "Blade Surge cooldown is reduced by 15%.", apply: (player) => { player.abilityCooldown *= 0.85; } },
+  { name: "Crushing Arc", description: "Blade Surge reaches 25% farther.", apply: (player) => { player.abilityRange *= 1.25; } },
+  { name: "Relentless Guard", description: "Gain 40 maximum health and 10% damage reduction.", apply: (player) => { player.maxHealth += 40; player.health += 40; player.damageReduction = Math.min(0.6, player.damageReduction + 0.1); } },
+];
+
 const characters = [
-  { id: "field-operator-01", name: "FIELD OPERATOR 01", imagePath: "assets/images/image.png" },
-  { id: "field-operator-02", name: "FIELD OPERATOR 02", imagePath: "assets/images/image copy.png" },
+  {
+    id: "field-operator-01",
+    name: "Frost Nova",
+    imagePath: "assets/images/image.png",
+    melee: false,
+    abilityName: "Frost Nova",
+    abilityDescription: "Freezes and damages nearby enemies every 8 seconds.",
+  },
+  {
+    id: "field-operator-02",
+    name: "PATRIOT",
+    imagePath: "assets/images/image copy.png",
+    melee: true,
+    abilityName: "BLADE SURGE",
+    abilityDescription: "Unleashes a damaging close-range arc every 7 seconds.",
+  },
 ].map((character) => {
   const image = new Image();
   image.addEventListener("error", () => console.error(`Could not load operator image: ${character.imagePath}`));
@@ -31,12 +59,33 @@ const waveDuration = 30;
 const baseEnemyHealth = 48;
 const enemyHealthPerWave = 24;
 
-const upgrades = [
-  { name: "Heavy Hitter", description: "Increase projectile damage by 25%.", apply: (player) => { player.damage *= 1.25; } },
+const commonUpgrades = [
+  { name: "Heavy Hitter", description: "Increase all damage by 25%.", apply: (player) => { player.damage *= 1.25; } },
   { name: "Rapid Targeting", description: "Attack 20% more often.", apply: (player) => { player.fireDelay *= 0.8; } },
-  { name: "Reinforced Armor", description: "Restore 30 health and increase maximum health.", apply: (player) => { player.maxHealth += 30; player.health = Math.min(player.maxHealth, player.health + 30); } },
+  { name: "Reinforced Armor", description: "Gain 30 maximum health and restore 30 health.", apply: (player) => { player.maxHealth += 30; player.health = Math.min(player.maxHealth, player.health + 30); } },
   { name: "Lightweight Gear", description: "Increase movement speed by 15%.", apply: (player) => { player.speed *= 1.15; } },
+  { name: "Tactical Instinct", description: "Gain 10% critical hit chance.", apply: (player) => { player.critChance = Math.min(0.8, player.critChance + 0.1); } },
+  { name: "Critical Conditioning", description: "Critical hits deal 50% more damage.", apply: (player) => { player.critMultiplier += 0.5; } },
+  { name: "Field Repair", description: "Restore 40 health immediately.", apply: (player) => { player.health = Math.min(player.maxHealth, player.health + 40); } },
+  { name: "Combat Recovery", description: "Recover 1 health whenever an enemy is defeated.", apply: (player) => { player.killHeal += 1; } },
+  { name: "Magnetic Recovery", description: "Increase XP collection radius.", apply: (player) => { player.collectRange += 25; } },
+  { name: "Iron Will", description: "Reduce damage taken by 15%.", apply: (player) => { player.damageReduction = Math.min(0.6, player.damageReduction + 0.15); } },
+];
+
+const meleeUpgrades = [
+  { name: "Wide Swing", description: "Increase melee strike range by 35%.", apply: (player) => { player.meleeRange *= 1.35; } },
+  { name: "Razor Edge", description: "Increase melee damage by 40%.", apply: (player) => { player.damage *= 1.4; } },
+  { name: "Whirlwind", description: "Hits reach a full circle around the operator.", apply: (player) => { player.meleeFullCircle = true; } },
+  { name: "Executioner", description: "Melee critical hits deal double damage.", apply: (player) => { player.critMultiplier += 1; } },
+  { name: "Vanguard Stance", description: "Strike 25% faster and gain 20 maximum health.", apply: (player) => { player.fireDelay *= 0.75; player.maxHealth += 20; player.health += 20; } },
+];
+
+const rangedUpgrades = [
   { name: "Extended Magazine", description: "Projectiles pierce one additional enemy.", apply: (player) => { player.pierce += 1; } },
+  { name: "Deadeye", description: "Increase projectile damage by 35%.", apply: (player) => { player.damage *= 1.35; } },
+  { name: "Twin Shot", description: "Fire an additional projectile at a 12-degree angle.", apply: (player) => { player.projectileCount += 1; } },
+  { name: "High Velocity", description: "Increase projectile speed by 30%.", apply: (player) => { player.projectileSpeed *= 1.3; } },
+  { name: "Overclocked Optics", description: "Attack 30% faster with improved accuracy.", apply: (player) => { player.fireDelay *= 0.7; } },
 ];
 
 let width = 0;
@@ -57,8 +106,8 @@ function createState() {
     paused: true,
     over: false,
     player: {
-      x: width / 2,
-      y: height / 2,
+      x: 0,
+      y: 0,
       radius: 12,
       speed: 165,
       health: 100,
@@ -68,6 +117,21 @@ function createState() {
       fireClock: 0,
       pierce: 0,
       invulnerable: 0,
+      melee: false,
+      meleeRange: 100,
+      projectileCount: 1,
+      projectileSpeed: 510,
+      critChance: 0,
+      critMultiplier: 2,
+      killHeal: 0,
+      collectRange: 75,
+      damageReduction: 0,
+      meleeFullCircle: false,
+      abilityCooldown: 8,
+      abilityClock: 0,
+      abilityDamage: 36,
+      abilityRange: 130,
+      abilityBolts: 8,
       isMoving: false,
       facing: 1,
       animationTime: 0,
@@ -76,6 +140,8 @@ function createState() {
     projectiles: [],
     shards: [],
     particles: [],
+    meleeEffects: [],
+    abilityEffects: [],
     backgroundMarks: Array.from({ length: 75 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -94,10 +160,6 @@ function resize() {
   canvas.style.width = `${width}px`;
   canvas.style.height = `${height}px`;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  if (state) {
-    state.player.x = Math.min(Math.max(state.player.x, 20), width - 20);
-    state.player.y = Math.min(Math.max(state.player.y, 20), height - 20);
-  }
 }
 
 function formatTime(seconds) {
@@ -145,7 +207,7 @@ function renderCharacterRoster() {
 
     const info = document.createElement("span");
     info.className = "character-info";
-    info.innerHTML = `<span class="character-role">AVAILABLE OPERATOR 0${index + 1}</span><strong>${character.name}</strong><span>Automatic attacks · Ranged combat</span>`;
+    info.innerHTML = `<span class="character-role">AVAILABLE OPERATOR 0${index + 1}</span><strong>${character.name}</strong><span>${character.melee ? "Automatic attacks · Melee combat" : "Automatic attacks · Ranged combat"}</span><span class="character-ability"><b>${character.abilityName}</b> · ${character.abilityDescription}</span>`;
 
     const mark = document.createElement("span");
     mark.className = "selection-mark";
@@ -159,13 +221,15 @@ function renderCharacterRoster() {
 }
 
 function spawnEnemy() {
+  const cameraX = state.player.x - width / 2;
+  const cameraY = state.player.y - height / 2;
   const side = Math.floor(Math.random() * 4);
   const margin = 30;
   const position = [
-    { x: Math.random() * width, y: -margin },
-    { x: width + margin, y: Math.random() * height },
-    { x: Math.random() * width, y: height + margin },
-    { x: -margin, y: Math.random() * height },
+    { x: cameraX + Math.random() * width, y: cameraY - margin },
+    { x: cameraX + width + margin, y: cameraY + Math.random() * height },
+    { x: cameraX + Math.random() * width, y: cameraY + height + margin },
+    { x: cameraX - margin, y: cameraY + Math.random() * height },
   ][side];
   const maxHealth = baseEnemyHealth + (state.wave - 1) * enemyHealthPerWave;
   state.enemies.push({
@@ -193,20 +257,90 @@ function nearestEnemy() {
   return target;
 }
 
+function triggerCharacterAbility() {
+  const player = state.player;
+  if (player.melee) {
+    state.abilityEffects.push({
+      type: "melee",
+      x: player.x,
+      y: player.y,
+      range: player.abilityRange,
+      life: 0.55,
+      maxLife: 0.55,
+    });
+    for (const enemy of [...state.enemies]) {
+      if (Math.hypot(enemy.x - player.x, enemy.y - player.y) <= player.abilityRange) {
+        enemy.health -= player.abilityDamage;
+        if (enemy.health <= 0) defeatEnemy(enemy);
+      }
+    }
+    return;
+  }
+
+  state.abilityEffects.push({
+    type: "ranged",
+    x: player.x,
+    y: player.y,
+    range: 150,
+    life: 0.7,
+    maxLife: 0.7,
+  });
+  for (let index = 0; index < player.abilityBolts; index += 1) {
+    const angle = (index / player.abilityBolts) * Math.PI * 2;
+    state.projectiles.push({
+      x: player.x,
+      y: player.y,
+      vx: Math.cos(angle) * 420,
+      vy: Math.sin(angle) * 420,
+      radius: 5,
+      damage: player.abilityDamage,
+      pierce: 1,
+      hit: new Set(),
+      life: 3,
+    });
+  }
+}
+
 function fireAt(target) {
   const dx = target.x - state.player.x;
   const dy = target.y - state.player.y;
   const distance = Math.hypot(dx, dy) || 1;
-  state.projectiles.push({
-    x: state.player.x,
-    y: state.player.y,
-    vx: dx / distance * 510,
-    vy: dy / distance * 510,
-    radius: 4,
-    damage: state.player.damage,
-    pierce: state.player.pierce,
-    hit: new Set(),
-  });
+  if (state.player.melee) {
+    const angle = Math.atan2(dy, dx);
+    state.meleeEffects.push({
+      x: state.player.x,
+      y: state.player.y,
+      angle,
+      life: 0.38,
+      maxLife: 0.38,
+    });
+    for (const enemy of [...state.enemies]) {
+      const enemyDistance = Math.hypot(enemy.x - state.player.x, enemy.y - state.player.y);
+      if (enemyDistance <= state.player.meleeRange) {
+        const critical = Math.random() < state.player.critChance;
+        enemy.health -= state.player.damage * (critical ? state.player.critMultiplier : 1);
+        if (enemy.health <= 0) defeatEnemy(enemy);
+      }
+    }
+    return;
+  }
+  const baseAngle = Math.atan2(dy, dx);
+  for (let index = 0; index < state.player.projectileCount; index += 1) {
+    const offsetIndex = index - (state.player.projectileCount - 1) / 2;
+    const angle = baseAngle + offsetIndex * (12 * Math.PI / 180);
+    const critical = Math.random() < state.player.critChance;
+    state.projectiles.push({
+      x: state.player.x,
+      y: state.player.y,
+      vx: Math.cos(angle) * state.player.projectileSpeed,
+      vy: Math.sin(angle) * state.player.projectileSpeed,
+      radius: 4,
+      damage: state.player.damage * (critical ? state.player.critMultiplier : 1),
+      pierce: state.player.pierce,
+      hit: new Set(),
+      life: 4,
+    });
+  }
 }
 
 function collectShard(shard) {
@@ -224,11 +358,23 @@ function showUpgradeChoices() {
   state.paused = true;
   levelOverlay.classList.remove("hidden");
   upgradeOptions.replaceChildren();
-  const choices = [...upgrades].sort(() => Math.random() - 0.5).slice(0, 3);
+  const characterUpgrades = state.player.melee ? meleeUpgrades : rangedUpgrades;
+  const personalUpgrades = state.player.melee ? meleePersonalUpgrades : rangedPersonalUpgrades;
+  const pool = [...commonUpgrades, ...characterUpgrades, ...personalUpgrades];
+  const choices = pool.sort(() => Math.random() - 0.5).slice(0, 3);
   choices.forEach((upgrade, index) => {
     const button = document.createElement("button");
     button.className = "upgrade-card";
-    button.innerHTML = `<span class="upgrade-number">0${index + 1}</span><strong>${upgrade.name}</strong><span>${upgrade.description}</span>`;
+    const category = meleeUpgrades.includes(upgrade)
+      ? "MELEE"
+      : rangedUpgrades.includes(upgrade)
+        ? "RANGED"
+        : meleePersonalUpgrades.includes(upgrade)
+          ? "PERSONAL"
+        : rangedPersonalUpgrades.includes(upgrade)
+          ? "PERSONAL"
+        : "COMMON";
+    button.innerHTML = `<span class="upgrade-number">0${index + 1} // ${category}</span><strong>${upgrade.name}</strong><span>${upgrade.description}</span>`;
     button.addEventListener("click", () => {
       upgrade.apply(state.player);
       levelOverlay.classList.add("hidden");
@@ -245,6 +391,9 @@ function defeatEnemy(enemy) {
   if (index === -1) return;
   state.enemies.splice(index, 1);
   state.kills += 1;
+  if (state.player.killHeal > 0) {
+    state.player.health = Math.min(state.player.maxHealth, state.player.health + state.player.killHeal);
+  }
   state.shards.push({ x: enemy.x, y: enemy.y, radius: 5, value: 1 });
   for (let i = 0; i < 5; i += 1) {
     const angle = Math.random() * Math.PI * 2;
@@ -277,9 +426,12 @@ function update(delta) {
   player.isMoving = Boolean(moveX || moveY);
   if (moveX) player.facing = moveX > 0 ? 1 : -1;
   player.animationTime += delta * (player.isMoving ? 11 : 3);
-  player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
-  player.y = Math.max(player.radius, Math.min(height - player.radius, player.y));
   player.invulnerable = Math.max(0, player.invulnerable - delta);
+  player.abilityClock -= delta;
+  if (player.abilityClock <= 0) {
+    triggerCharacterAbility();
+    player.abilityClock = player.abilityCooldown;
+  }
 
   const spawnDelay = Math.max(0.28, 1.05 - state.elapsed * 0.006);
   while (spawnClock >= spawnDelay) {
@@ -289,7 +441,9 @@ function update(delta) {
 
   player.fireClock -= delta;
   const target = nearestEnemy();
-  if (target && player.fireClock <= 0) {
+  const targetDistance = target ? Math.hypot(target.x - player.x, target.y - player.y) : Infinity;
+  const canAttack = player.melee ? targetDistance <= player.meleeRange : true;
+  if (target && canAttack && player.fireClock <= 0) {
     fireAt(target);
     player.fireClock = player.fireDelay;
   }
@@ -303,7 +457,7 @@ function update(delta) {
       enemy.x += dx / distance * enemy.speed * delta;
       enemy.y += dy / distance * enemy.speed * delta;
     } else if (player.invulnerable <= 0) {
-      player.health -= 12;
+      player.health -= 12 * (1 - player.damageReduction);
       player.invulnerable = 0.65;
       if (player.health <= 0) {
         player.health = 0;
@@ -316,6 +470,7 @@ function update(delta) {
   for (const projectile of state.projectiles) {
     projectile.x += projectile.vx * delta;
     projectile.y += projectile.vy * delta;
+    projectile.life -= delta;
     for (const enemy of state.enemies) {
       if (projectile.hit.has(enemy)) continue;
       if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < projectile.radius + enemy.radius) {
@@ -330,13 +485,13 @@ function update(delta) {
       }
     }
   }
-  state.projectiles = state.projectiles.filter((shot) => !shot.expired && shot.x > -20 && shot.x < width + 20 && shot.y > -20 && shot.y < height + 20);
+  state.projectiles = state.projectiles.filter((shot) => !shot.expired && shot.life > 0);
 
   for (const shard of state.shards) {
     const distance = Math.hypot(player.x - shard.x, player.y - shard.y);
-    if (distance < 75) {
-      shard.x += (player.x - shard.x) / (distance || 1) * (190 + (75 - distance) * 4) * delta;
-      shard.y += (player.y - shard.y) / (distance || 1) * (190 + (75 - distance) * 4) * delta;
+    if (distance < player.collectRange) {
+      shard.x += (player.x - shard.x) / (distance || 1) * (190 + (player.collectRange - distance) * 4) * delta;
+      shard.y += (player.y - shard.y) / (distance || 1) * (190 + (player.collectRange - distance) * 4) * delta;
     }
     if (distance < player.radius + shard.radius + 3) {
       shard.collected = true;
@@ -352,6 +507,10 @@ function update(delta) {
     particle.life -= delta;
   }
   state.particles = state.particles.filter((particle) => particle.life > 0);
+  for (const effect of state.abilityEffects) effect.life -= delta;
+  state.abilityEffects = state.abilityEffects.filter((effect) => effect.life > 0);
+  for (const effect of state.meleeEffects) effect.life -= delta;
+  state.meleeEffects = state.meleeEffects.filter((effect) => effect.life > 0);
   updateHud();
 }
 
@@ -417,10 +576,12 @@ function drawBackground() {
 
 function draw() {
   drawBackground();
+  const cameraX = state.player.x - width / 2;
+  const cameraY = state.player.y - height / 2;
 
   for (const shard of state.shards) {
     ctx.save();
-    ctx.translate(shard.x, shard.y);
+    ctx.translate(shard.x - cameraX, shard.y - cameraY);
     ctx.rotate(Math.PI / 4);
     ctx.fillStyle = "#e2bd67";
     ctx.fillRect(-shard.radius / 2, -shard.radius / 2, shard.radius, shard.radius);
@@ -433,7 +594,7 @@ function draw() {
     const enemyBob = Math.sin(enemy.animationTime) * 2;
     const enemyLean = Math.atan2(state.player.y - enemy.y, state.player.x - enemy.x) * 0.04;
     ctx.save();
-    ctx.translate(enemy.x, enemy.y + enemyBob);
+    ctx.translate(enemy.x - cameraX, enemy.y - cameraY + enemyBob);
     ctx.rotate(enemyLean);
     ctx.scale(enemy.x < state.player.x ? 1 : -1, 1);
     if (enemyImage.complete && enemyImage.naturalWidth > 0) {
@@ -456,8 +617,8 @@ function draw() {
 
     const barWidth = 30;
     const barHeight = 4;
-    const barX = enemy.x - barWidth / 2;
-    const barY = enemy.y - spriteHeight / 2 - 7;
+    const barX = enemy.x - cameraX - barWidth / 2;
+    const barY = enemy.y - cameraY - spriteHeight / 2 - 7;
     ctx.fillStyle = "rgb(9 13 14 / 90%)";
     ctx.fillRect(barX, barY, barWidth, barHeight);
     ctx.fillStyle = enemy.health / enemy.maxHealth > 0.35 ? "#87cdbd" : "#d56f58";
@@ -469,15 +630,53 @@ function draw() {
     ctx.fillStyle = "#f3d37e";
     ctx.shadowColor = "#e9b64e";
     ctx.shadowBlur = 12;
-    ctx.arc(projectile.x, projectile.y, projectile.radius, 0, Math.PI * 2);
+    ctx.arc(projectile.x - cameraX, projectile.y - cameraY, projectile.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowBlur = 0;
+  }
+
+  for (const effect of state.meleeEffects) {
+    const progress = 1 - effect.life / effect.maxLife;
+    ctx.save();
+    ctx.translate(effect.x - cameraX, effect.y - cameraY);
+    ctx.rotate(effect.angle);
+    ctx.globalAlpha = Math.max(0, effect.life / effect.maxLife);
+    ctx.strokeStyle = "#f3d37e";
+    ctx.lineWidth = 7;
+    ctx.shadowColor = "#d6a957";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(0, 0, state.player.meleeRange * 0.82, -1.25 + progress * 0.2, 1.25 + progress * 0.2);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#fff1b8";
+    ctx.beginPath();
+    ctx.arc(0, 0, state.player.meleeRange * 0.58, -1.05 + progress * 0.2, 1.05 + progress * 0.2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  for (const effect of state.abilityEffects) {
+    const progress = 1 - effect.life / effect.maxLife;
+    ctx.save();
+    ctx.translate(effect.x - cameraX, effect.y - cameraY);
+    ctx.globalAlpha = Math.max(0, effect.life / effect.maxLife);
+    ctx.strokeStyle = effect.type === "melee" ? "#e8bd67" : "#82d9cb";
+    ctx.lineWidth = effect.type === "melee" ? 8 : 4;
+    ctx.shadowColor = ctx.strokeStyle;
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.arc(0, 0, effect.range * (0.35 + progress * 0.65), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.restore();
   }
 
   for (const particle of state.particles) {
     ctx.globalAlpha = Math.max(0, particle.life / 0.3);
     ctx.fillStyle = particle.color;
-    ctx.fillRect(particle.x, particle.y, 3, 3);
+    ctx.fillRect(particle.x - cameraX, particle.y - cameraY, 3, 3);
   }
   ctx.globalAlpha = 1;
 
@@ -489,7 +688,7 @@ function draw() {
     const bob = player.isMoving ? Math.abs(Math.sin(player.animationTime)) * 3 : Math.sin(player.animationTime) * 0.8;
     const squash = player.isMoving ? 1 + Math.sin(player.animationTime * 2) * 0.015 : 1;
     ctx.save();
-    ctx.translate(player.x, player.y - bob);
+    ctx.translate(width / 2, height / 2 - bob);
     ctx.scale(player.facing * squash, 1 / squash);
     ctx.drawImage(selectedCharacter.image, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
     ctx.restore();
@@ -514,6 +713,15 @@ window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resize);
 deployButton.addEventListener("click", () => {
   if (!selectedCharacterId) return;
+  const selectedCharacter = characters.find((character) => character.id === selectedCharacterId);
+  state.player.melee = Boolean(selectedCharacter?.melee);
+  if (state.player.melee) {
+    state.player.abilityCooldown = 7;
+    state.player.abilityClock = 7;
+  } else {
+    state.player.abilityCooldown = 8;
+    state.player.abilityClock = 8;
+  }
   characterSelectOverlay.classList.add("hidden");
   state.paused = false;
   lastFrame = performance.now();
