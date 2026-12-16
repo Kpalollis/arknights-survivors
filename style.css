@@ -76,6 +76,21 @@ button { font: inherit; }
 .xp-label { margin-top: 13px; }
 .xp-bar { height: 3px; }
 .xp-fill { background: #d6a957; }
+.ability-label { margin-top: 13px; }
+.ability-bar { height: 3px; }
+.ability-fill { width: 0; background: #82d9cb; transition: width 100ms linear; }
+.boss-status {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 52px;
+  width: min(520px, calc(100vw - 40px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.boss-label { display: flex; justify-content: space-between; margin-bottom: 7px; color: #f1d2b0; font: 700 11px Impact, "Arial Narrow", sans-serif; letter-spacing: 0.12em; }
+.boss-bar { height: 7px; border: 1px solid #6e4c43; background: #24191a; }
+.boss-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #9e4f3d, #d99368); transition: width 100ms linear; }
 
 .controls {
   position: absolute;

@@ -1,13 +1,18 @@
 const canvas = document.querySelector("#arena");
 const ctx = canvas.getContext("2d");
 const rangedPersonalUpgrades = [
-  { name: "Orbital Amplifier", description: "Pulse Barrage fires 2 more volleys.", apply: (player) => { player.abilityBolts += 2; } },
-  { name: "Pulse Accelerator", description: "Pulse Barrage cooldown is reduced by 15%.", apply: (player) => { player.abilityCooldown *= 0.85; } },
-  { name: "Charged Rounds", description: "Pulse Barrage damage increases by 50%.", apply: (player) => { player.abilityDamage *= 1.5; } },
+  { name: "Unlock: Frost Nova", description: "Unlock Frost Nova: freeze nearby enemies and deal damage.", apply: (player) => { player.abilityUnlocked = true; player.abilityClock = player.abilityCooldown; } },
+  { name: "Frozen Torrent", description: "Frost Nova fires 4 more ice bolts per burst.", apply: (player) => { player.frostNovaBolts += 4; } },
+  { name: "Deep Freeze", description: "Frost Nova cooldown is reduced by 15%.", apply: (player) => { player.abilityCooldown *= 0.85; } },
+  { name: "Glacial Shards", description: "Frost Nova damage increases by 50%.", apply: (player) => { player.abilityDamage *= 1.5; } },
   { name: "Kinetic Core", description: "Gain 12% movement speed while firing.", apply: (player) => { player.speed *= 1.12; } },
 ];
 
 const meleePersonalUpgrades = [
+  { name: "Unlock: Blade Surge", description: "Unlock Blade Surge: unleash a close-range arc.", apply: (player) => { player.abilityUnlocked = true; player.abilityClock = player.abilityCooldown; } },
+  { name: "Spear Throw", description: "PATRIOT throws his spear at the nearest enemy.", apply: (player) => { player.spearThrowUnlocked = true; } },
+  { name: "Forged Spear", description: "Thrown spears deal 50% more damage.", apply: (player) => { player.spearDamage *= 1.5; } },
+  { name: "Vanguard Lance", description: "Thrown spears pierce 2 additional enemies.", apply: (player) => { player.spearPierce += 2; } },
   { name: "Crescent Edge", description: "Blade Surge deals 50% more damage.", apply: (player) => { player.abilityDamage *= 1.5; } },
   { name: "Fury Circuit", description: "Blade Surge cooldown is reduced by 15%.", apply: (player) => { player.abilityCooldown *= 0.85; } },
   { name: "Crushing Arc", description: "Blade Surge reaches 25% farther.", apply: (player) => { player.abilityRange *= 1.25; } },
@@ -21,7 +26,7 @@ const characters = [
     imagePath: "assets/images/image.png",
     melee: false,
     abilityName: "Frost Nova",
-    abilityDescription: "Freezes and damages nearby enemies every 8 seconds.",
+    abilityDescription: "Locks forward and launches multiple ice shards for 3 seconds.",
   },
   {
     id: "field-operator-02",
@@ -48,6 +53,13 @@ const healthLabel = document.querySelector("#health-label");
 const healthBar = document.querySelector("#health-bar");
 const xpLabel = document.querySelector("#xp-label");
 const xpBar = document.querySelector("#xp-bar");
+const abilityName = document.querySelector("#ability-name");
+const abilityLabel = document.querySelector("#ability-label");
+const abilityBar = document.querySelector("#ability-bar");
+const bossStatus = document.querySelector("#boss-status");
+const bossName = document.querySelector("#boss-name");
+const bossHealthLabel = document.querySelector("#boss-health-label");
+const bossBar = document.querySelector("#boss-bar");
 const characterSelectOverlay = document.querySelector("#character-select");
 const characterRoster = document.querySelector("#character-roster");
 const deployButton = document.querySelector("#deploy");
@@ -127,11 +139,22 @@ function createState() {
       collectRange: 75,
       damageReduction: 0,
       meleeFullCircle: false,
+      abilityUnlocked: false,
       abilityCooldown: 8,
       abilityClock: 0,
       abilityDamage: 36,
       abilityRange: 130,
       abilityBolts: 8,
+      frostNovaDuration: 3,
+      frostNovaLocked: false,
+      frostNovaAngle: 0,
+      frostNovaTime: 0,
+      frostNovaShotClock: 0,
+      frostNovaBolts: 3,
+      spearThrowUnlocked: false,
+      spearDamage: 42,
+      spearPierce: 1,
+      spearClock: 0,
       isMoving: false,
       facing: 1,
       animationTime: 0,
@@ -142,6 +165,7 @@ function createState() {
     particles: [],
     meleeEffects: [],
     abilityEffects: [],
+    bossClock: 60,
     backgroundMarks: Array.from({ length: 75 }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
@@ -177,6 +201,25 @@ function updateHud() {
   healthBar.style.width = `${Math.max(0, player.health / player.maxHealth) * 100}%`;
   xpLabel.textContent = `${state.xp} / ${state.nextXp}`;
   xpBar.style.width = `${state.xp / state.nextXp * 100}%`;
+  const selectedCharacter = characters.find((character) => character.id === selectedCharacterId);
+  abilityName.textContent = selectedCharacter?.abilityName || "ABILITY";
+  if (!player.abilityUnlocked) {
+    abilityLabel.textContent = "LOCKED";
+    abilityBar.style.width = "0%";
+  } else {
+    const remaining = Math.max(0, player.abilityClock);
+    abilityLabel.textContent = remaining > 0 ? `${remaining.toFixed(1)}S` : "READY";
+    abilityBar.style.width = `${Math.max(0, 1 - remaining / player.abilityCooldown) * 100}%`;
+  }
+  const boss = state.enemies.find((enemy) => enemy.enemyType === "boss");
+  if (boss) {
+    bossStatus.classList.remove("hidden");
+    bossName.textContent = "ELITE BOSS // IRON CROWN";
+    bossHealthLabel.textContent = `${Math.ceil(boss.health)} / ${boss.maxHealth}`;
+    bossBar.style.width = `${Math.max(0, boss.health / boss.maxHealth) * 100}%`;
+  } else {
+    bossStatus.classList.add("hidden");
+  }
 }
 
 function selectCharacter(characterId) {
@@ -232,15 +275,47 @@ function spawnEnemy() {
     { x: cameraX - margin, y: cameraY + Math.random() * height },
   ][side];
   const maxHealth = baseEnemyHealth + (state.wave - 1) * enemyHealthPerWave;
+  const eliteRoll = state.wave >= 2 && Math.random() < 0.1;
+  const enemyType = eliteRoll ? "elite" : "normal";
+  const health = enemyType === "elite" ? maxHealth * 4 : maxHealth;
   state.enemies.push({
     ...position,
-    radius: 9 + Math.random() * 3,
-    speed: 54 + Math.random() * 28 + Math.min(state.elapsed * 0.2, 36),
+    radius: enemyType === "elite" ? 18 + Math.random() * 5 : 9 + Math.random() * 3,
+    speed: enemyType === "elite"
+      ? 38 + Math.random() * 12 + Math.min(state.elapsed * 0.12, 20)
+      : 54 + Math.random() * 28 + Math.min(state.elapsed * 0.2, 36),
+    health,
+    maxHealth: health,
+    damageClock: 0,
+    hue: enemyType === "elite" ? "#7fc3b4" : Math.random() < 0.5 ? "#d46d55" : "#c39350",
+    enemyType,
+    animationTime: Math.random() * Math.PI * 2,
+    slowClock: 0,
+  });
+}
+
+function spawnBoss() {
+  const cameraX = state.player.x - width / 2;
+  const cameraY = state.player.y - height / 2;
+  const side = Math.floor(Math.random() * 4);
+  const position = [
+    { x: cameraX + Math.random() * width, y: cameraY - 80 },
+    { x: cameraX + width + 80, y: cameraY + Math.random() * height },
+    { x: cameraX + Math.random() * width, y: cameraY + height + 80 },
+    { x: cameraX - 80, y: cameraY + Math.random() * height },
+  ][side];
+  const maxHealth = (baseEnemyHealth + (state.wave - 1) * enemyHealthPerWave) * 12;
+  state.enemies.push({
+    ...position,
+    radius: 36,
+    speed: 48,
     health: maxHealth,
     maxHealth,
     damageClock: 0,
-    hue: Math.random() < 0.5 ? "#d46d55" : "#c39350",
+    hue: "#d77d55",
+    enemyType: "boss",
     animationTime: Math.random() * Math.PI * 2,
+    slowClock: 0,
   });
 }
 
@@ -257,8 +332,30 @@ function nearestEnemy() {
   return target;
 }
 
+function throwSpear() {
+  const target = nearestEnemy();
+  if (!target) return;
+  const player = state.player;
+  const dx = target.x - player.x;
+  const dy = target.y - player.y;
+  const distance = Math.hypot(dx, dy) || 1;
+  state.projectiles.push({
+    x: player.x,
+    y: player.y,
+    vx: dx / distance * 620,
+    vy: dy / distance * 620,
+    radius: 7,
+    damage: player.spearDamage,
+    pierce: player.spearPierce,
+    hit: new Set(),
+    life: 4,
+    spear: true,
+  });
+}
+
 function triggerCharacterAbility() {
   const player = state.player;
+  if (!player.abilityUnlocked) return;
   if (player.melee) {
     state.abilityEffects.push({
       type: "melee",
@@ -277,27 +374,14 @@ function triggerCharacterAbility() {
     return;
   }
 
-  state.abilityEffects.push({
-    type: "ranged",
-    x: player.x,
-    y: player.y,
-    range: 150,
-    life: 0.7,
-    maxLife: 0.7,
-  });
-  for (let index = 0; index < player.abilityBolts; index += 1) {
-    const angle = (index / player.abilityBolts) * Math.PI * 2;
-    state.projectiles.push({
-      x: player.x,
-      y: player.y,
-      vx: Math.cos(angle) * 420,
-      vy: Math.sin(angle) * 420,
-      radius: 5,
-      damage: player.abilityDamage,
-      pierce: 1,
-      hit: new Set(),
-      life: 3,
-    });
+  const target = nearestEnemy();
+  player.frostNovaLocked = true;
+  player.frostNovaTime = player.frostNovaDuration;
+  player.frostNovaShotClock = 0;
+  if (target) {
+    player.frostNovaAngle = Math.atan2(target.y - player.y, target.x - player.x);
+  } else {
+    player.frostNovaAngle = player.facing > 0 ? 0 : Math.PI;
   }
 }
 
@@ -360,7 +444,12 @@ function showUpgradeChoices() {
   upgradeOptions.replaceChildren();
   const characterUpgrades = state.player.melee ? meleeUpgrades : rangedUpgrades;
   const personalUpgrades = state.player.melee ? meleePersonalUpgrades : rangedPersonalUpgrades;
-  const pool = [...commonUpgrades, ...characterUpgrades, ...personalUpgrades];
+  const availablePersonalUpgrades = personalUpgrades.filter((upgrade) =>
+    state.player.abilityUnlocked
+      ? !upgrade.name.startsWith("Unlock:")
+      : upgrade.name.startsWith("Unlock:")
+  );
+  const pool = [...commonUpgrades, ...characterUpgrades, ...availablePersonalUpgrades];
   const choices = pool.sort(() => Math.random() - 0.5).slice(0, 3);
   choices.forEach((upgrade, index) => {
     const button = document.createElement("button");
@@ -394,7 +483,16 @@ function defeatEnemy(enemy) {
   if (state.player.killHeal > 0) {
     state.player.health = Math.min(state.player.maxHealth, state.player.health + state.player.killHeal);
   }
-  state.shards.push({ x: enemy.x, y: enemy.y, radius: 5, value: 1 });
+  const shardCount = enemy.enemyType === "boss" ? 8 : enemy.enemyType === "elite" ? 3 : 1;
+  for (let shardIndex = 0; shardIndex < shardCount; shardIndex += 1) {
+    const angle = (shardIndex / shardCount) * Math.PI * 2;
+    state.shards.push({
+      x: enemy.x + Math.cos(angle) * 12,
+      y: enemy.y + Math.sin(angle) * 12,
+      radius: 5,
+      value: 1,
+    });
+  }
   for (let i = 0; i < 5; i += 1) {
     const angle = Math.random() * Math.PI * 2;
     state.particles.push({ x: enemy.x, y: enemy.y, vx: Math.cos(angle) * 55, vy: Math.sin(angle) * 55, life: 0.3, color: enemy.hue });
@@ -414,10 +512,15 @@ function update(delta) {
   state.elapsed += delta;
   state.wave = Math.floor(state.elapsed / waveDuration) + 1;
   spawnClock += delta;
+  state.bossClock -= delta;
+  if (state.bossClock <= 0) {
+    spawnBoss();
+    state.bossClock = 60;
+  }
 
   const player = state.player;
-  let moveX = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
-  let moveY = Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
+  let moveX = player.frostNovaLocked ? 0 : Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
+  let moveY = player.frostNovaLocked ? 0 : Number(keys.has("s") || keys.has("arrowdown")) - Number(keys.has("w") || keys.has("arrowup"));
   const moveLength = Math.hypot(moveX, moveY) || 1;
   if (moveX || moveY) {
     player.x += moveX / moveLength * player.speed * delta;
@@ -427,10 +530,46 @@ function update(delta) {
   if (moveX) player.facing = moveX > 0 ? 1 : -1;
   player.animationTime += delta * (player.isMoving ? 11 : 3);
   player.invulnerable = Math.max(0, player.invulnerable - delta);
+  if (player.frostNovaLocked) {
+    player.frostNovaTime -= delta;
+    player.frostNovaShotClock -= delta;
+    if (player.frostNovaShotClock <= 0) {
+      for (let index = 0; index < player.frostNovaBolts; index += 1) {
+        const offset = player.frostNovaBolts > 1 ? index / (player.frostNovaBolts - 1) - 0.5 : 0;
+        const spread = offset * 0.24 + (Math.random() - 0.5) * 0.08;
+        const angle = player.frostNovaAngle + spread;
+        state.projectiles.push({
+          x: player.x,
+          y: player.y,
+          vx: Math.cos(angle) * 540,
+          vy: Math.sin(angle) * 540,
+          radius: 6,
+          damage: player.abilityDamage,
+          pierce: 1,
+          hit: new Set(),
+          life: 2.5,
+          ice: true,
+          slowClock: 2,
+        });
+      }
+      player.frostNovaShotClock = 0.16;
+    }
+    if (player.frostNovaTime <= 0) {
+      player.frostNovaLocked = false;
+      player.abilityClock = player.abilityCooldown;
+    }
+  }
   player.abilityClock -= delta;
-  if (player.abilityClock <= 0) {
+  if (player.spearThrowUnlocked) {
+    player.spearClock -= delta;
+    if (player.spearClock <= 0) {
+      throwSpear();
+      player.spearClock = 4;
+    }
+  }
+  if (player.abilityUnlocked && !player.frostNovaLocked && player.abilityClock <= 0) {
     triggerCharacterAbility();
-    player.abilityClock = player.abilityCooldown;
+    if (!player.frostNovaLocked) player.abilityClock = player.abilityCooldown;
   }
 
   const spawnDelay = Math.max(0.28, 1.05 - state.elapsed * 0.006);
@@ -453,11 +592,14 @@ function update(delta) {
     const dy = player.y - enemy.y;
     const distance = Math.hypot(dx, dy) || 1;
     enemy.animationTime += delta * 7;
+    enemy.slowClock = Math.max(0, enemy.slowClock - delta);
+    const enemySpeed = enemy.speed * (enemy.slowClock > 0 ? 0.35 : 1);
     if (distance > player.radius + enemy.radius - 1) {
-      enemy.x += dx / distance * enemy.speed * delta;
-      enemy.y += dy / distance * enemy.speed * delta;
+      enemy.x += dx / distance * enemySpeed * delta;
+      enemy.y += dy / distance * enemySpeed * delta;
     } else if (player.invulnerable <= 0) {
-      player.health -= 12 * (1 - player.damageReduction);
+      const contactDamage = enemy.enemyType === "boss" ? 28 : enemy.enemyType === "elite" ? 18 : 12;
+      player.health -= contactDamage * (1 - player.damageReduction);
       player.invulnerable = 0.65;
       if (player.health <= 0) {
         player.health = 0;
@@ -475,6 +617,7 @@ function update(delta) {
       if (projectile.hit.has(enemy)) continue;
       if (Math.hypot(projectile.x - enemy.x, projectile.y - enemy.y) < projectile.radius + enemy.radius) {
         enemy.health -= projectile.damage;
+        if (projectile.ice) enemy.slowClock = projectile.slowClock || 2;
         projectile.hit.add(enemy);
         projectile.pierce -= 1;
         if (enemy.health <= 0) defeatEnemy(enemy);
@@ -589,10 +732,22 @@ function draw() {
   }
 
   for (const enemy of state.enemies) {
-    const spriteWidth = (enemyImage.naturalWidth || enemy.radius * 2) * 1.35;
-    const spriteHeight = (enemyImage.naturalHeight || enemy.radius * 2) * 1.35;
+    const enemyScale = enemy.enemyType === "boss" ? 3.2 : enemy.enemyType === "elite" ? 1.9 : 1.35;
+    const spriteWidth = (enemyImage.naturalWidth || enemy.radius * 2) * enemyScale;
+    const spriteHeight = (enemyImage.naturalHeight || enemy.radius * 2) * enemyScale;
     const enemyBob = Math.sin(enemy.animationTime) * 2;
     const enemyLean = Math.atan2(state.player.y - enemy.y, state.player.x - enemy.x) * 0.04;
+    if (enemy.enemyType !== "normal") {
+      ctx.save();
+      ctx.translate(enemy.x - cameraX, enemy.y - cameraY);
+      ctx.fillStyle = enemy.enemyType === "boss"
+        ? "rgb(215 125 85 / 18%)"
+        : "rgb(127 195 180 / 16%)";
+      ctx.beginPath();
+      ctx.arc(0, 0, enemy.radius * (enemy.enemyType === "boss" ? 1.8 : 1.45), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.save();
     ctx.translate(enemy.x - cameraX, enemy.y - cameraY + enemyBob);
     ctx.rotate(enemyLean);
@@ -627,11 +782,47 @@ function draw() {
 
   for (const projectile of state.projectiles) {
     ctx.beginPath();
-    ctx.fillStyle = "#f3d37e";
-    ctx.shadowColor = "#e9b64e";
-    ctx.shadowBlur = 12;
-    ctx.arc(projectile.x - cameraX, projectile.y - cameraY, projectile.radius, 0, Math.PI * 2);
-    ctx.fill();
+    if (projectile.spear) {
+      const angle = Math.atan2(projectile.vy, projectile.vx);
+      ctx.save();
+      ctx.translate(projectile.x - cameraX, projectile.y - cameraY);
+      ctx.rotate(angle);
+      ctx.strokeStyle = "#d7ddd7";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(-18, 0);
+      ctx.lineTo(18, 0);
+      ctx.stroke();
+      ctx.fillStyle = "#d6a957";
+      ctx.beginPath();
+      ctx.moveTo(24, 0);
+      ctx.lineTo(10, -7);
+      ctx.lineTo(10, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (projectile.ice) {
+      ctx.save();
+      ctx.translate(projectile.x - cameraX, projectile.y - cameraY);
+      ctx.fillStyle = "#a8efff";
+      ctx.shadowColor = "#56cced";
+      ctx.shadowBlur = 14;
+      ctx.rotate(Math.atan2(projectile.vy, projectile.vx));
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-5, -6);
+      ctx.lineTo(-2, 0);
+      ctx.lineTo(-5, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = "#f3d37e";
+      ctx.shadowColor = "#e9b64e";
+      ctx.shadowBlur = 12;
+      ctx.arc(projectile.x - cameraX, projectile.y - cameraY, projectile.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.shadowBlur = 0;
   }
 
@@ -717,10 +908,10 @@ deployButton.addEventListener("click", () => {
   state.player.melee = Boolean(selectedCharacter?.melee);
   if (state.player.melee) {
     state.player.abilityCooldown = 7;
-    state.player.abilityClock = 7;
+    state.player.abilityClock = 0;
   } else {
     state.player.abilityCooldown = 8;
-    state.player.abilityClock = 8;
+    state.player.abilityClock = 0;
   }
   characterSelectOverlay.classList.add("hidden");
   state.paused = false;
