@@ -60,14 +60,17 @@ function createState() {
       x: width / 2,
       y: height / 2,
       radius: 12,
-      speed: 220,
+      speed: 165,
       health: 100,
       maxHealth: 100,
       damage: 24,
-      fireDelay: 0.48,
+      fireDelay: 2,
       fireClock: 0,
       pierce: 0,
       invulnerable: 0,
+      isMoving: false,
+      facing: 1,
+      animationTime: 0,
     },
     enemies: [],
     projectiles: [],
@@ -168,11 +171,12 @@ function spawnEnemy() {
   state.enemies.push({
     ...position,
     radius: 9 + Math.random() * 3,
-    speed: 42 + Math.random() * 22 + Math.min(state.elapsed * 0.16, 28),
+    speed: 54 + Math.random() * 28 + Math.min(state.elapsed * 0.2, 36),
     health: maxHealth,
     maxHealth,
     damageClock: 0,
     hue: Math.random() < 0.5 ? "#d46d55" : "#c39350",
+    animationTime: Math.random() * Math.PI * 2,
   });
 }
 
@@ -270,6 +274,9 @@ function update(delta) {
     player.x += moveX / moveLength * player.speed * delta;
     player.y += moveY / moveLength * player.speed * delta;
   }
+  player.isMoving = Boolean(moveX || moveY);
+  if (moveX) player.facing = moveX > 0 ? 1 : -1;
+  player.animationTime += delta * (player.isMoving ? 11 : 3);
   player.x = Math.max(player.radius, Math.min(width - player.radius, player.x));
   player.y = Math.max(player.radius, Math.min(height - player.radius, player.y));
   player.invulnerable = Math.max(0, player.invulnerable - delta);
@@ -291,6 +298,7 @@ function update(delta) {
     const dx = player.x - enemy.x;
     const dy = player.y - enemy.y;
     const distance = Math.hypot(dx, dy) || 1;
+    enemy.animationTime += delta * 7;
     if (distance > player.radius + enemy.radius - 1) {
       enemy.x += dx / distance * enemy.speed * delta;
       enemy.y += dy / distance * enemy.speed * delta;
@@ -348,23 +356,59 @@ function update(delta) {
 }
 
 function drawBackground() {
-  ctx.fillStyle = "#151c1e";
+  ctx.fillStyle = "#090d0d";
   ctx.fillRect(0, 0, width, height);
-  const gridSize = 48;
-  const offsetX = (state.player.x * 0.08) % gridSize;
-  const offsetY = (state.player.y * 0.08) % gridSize;
-  ctx.strokeStyle = "rgb(170 190 180 / 5%)";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  for (let x = -gridSize + offsetX; x < width; x += gridSize) {
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
+
+  const cameraX = state.player.x - width / 2;
+  const cameraY = state.player.y - height / 2;
+  const tileSize = 48;
+  const startTileX = Math.floor(cameraX / tileSize) - 1;
+  const startTileY = Math.floor(cameraY / tileSize) - 1;
+  const tileCountX = Math.ceil(width / tileSize) + 3;
+  const tileCountY = Math.ceil(height / tileSize) + 3;
+
+  ctx.imageSmoothingEnabled = false;
+  for (let tileY = startTileY; tileY < startTileY + tileCountY; tileY += 1) {
+    for (let tileX = startTileX; tileX < startTileX + tileCountX; tileX += 1) {
+      const screenX = tileX * tileSize - cameraX;
+      const screenY = tileY * tileSize - cameraY;
+      const hash = Math.abs(tileX * 73856093 ^ tileY * 19349663);
+
+      ctx.fillStyle = hash % 4 === 0 ? "#18251d" : "#1b2a20";
+      ctx.fillRect(screenX, screenY, tileSize, tileSize);
+
+      ctx.fillStyle = hash % 5 === 0 ? "#213226" : "#1d2d22";
+      ctx.fillRect(screenX + 8, screenY + 10, 8, 5);
+      ctx.fillRect(screenX + 28, screenY + 32, 12, 4);
+
+      ctx.fillStyle = "#4e6847";
+      if (hash % 3 === 0) {
+        ctx.fillRect(screenX + 6, screenY + 20, 3, 8);
+        ctx.fillRect(screenX + 9, screenY + 17, 3, 11);
+        ctx.fillRect(screenX + 12, screenY + 22, 3, 6);
+      } else if (hash % 7 === 0) {
+        ctx.fillStyle = "#66715a";
+        ctx.fillRect(screenX + 30, screenY + 24, 7, 7);
+        ctx.fillRect(screenX + 35, screenY + 20, 5, 8);
+        ctx.fillStyle = "#4b5747";
+        ctx.fillRect(screenX + 31, screenY + 29, 8, 4);
+      }
+
+      if (hash % 29 === 0) {
+        ctx.fillStyle = "#101d14";
+        ctx.fillRect(screenX + 14, screenY + 10, 20, 24);
+        ctx.fillRect(screenX + 10, screenY + 16, 28, 14);
+        ctx.fillStyle = "#35553a";
+        ctx.fillRect(screenX + 14, screenY + 8, 20, 12);
+        ctx.fillRect(screenX + 8, screenY + 16, 32, 8);
+        ctx.fillStyle = "#46704a";
+        ctx.fillRect(screenX + 16, screenY + 8, 8, 6);
+        ctx.fillStyle = "#4b3828";
+        ctx.fillRect(screenX + 21, screenY + 30, 7, 12);
+      }
+    }
   }
-  for (let y = -gridSize + offsetY; y < height; y += gridSize) {
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-  }
-  ctx.stroke();
+
   for (const mark of state.backgroundMarks) {
     ctx.fillStyle = `rgb(213 169 87 / ${mark.alpha})`;
     ctx.fillRect(mark.x, mark.y, mark.size, mark.size);
@@ -384,24 +428,31 @@ function draw() {
   }
 
   for (const enemy of state.enemies) {
-    const spriteWidth = enemyImage.naturalWidth || enemy.radius * 2;
-    const spriteHeight = enemyImage.naturalHeight || enemy.radius * 2;
+    const spriteWidth = (enemyImage.naturalWidth || enemy.radius * 2) * 1.35;
+    const spriteHeight = (enemyImage.naturalHeight || enemy.radius * 2) * 1.35;
+    const enemyBob = Math.sin(enemy.animationTime) * 2;
+    const enemyLean = Math.atan2(state.player.y - enemy.y, state.player.x - enemy.x) * 0.04;
+    ctx.save();
+    ctx.translate(enemy.x, enemy.y + enemyBob);
+    ctx.rotate(enemyLean);
+    ctx.scale(enemy.x < state.player.x ? 1 : -1, 1);
     if (enemyImage.complete && enemyImage.naturalWidth > 0) {
-      ctx.drawImage(enemyImage, enemy.x - spriteWidth / 2, enemy.y - spriteHeight / 2, spriteWidth, spriteHeight);
+      ctx.drawImage(enemyImage, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
     } else {
       ctx.beginPath();
       ctx.fillStyle = `${enemy.hue}30`;
-      ctx.arc(enemy.x, enemy.y, enemy.radius + 5, 0, Math.PI * 2);
+      ctx.arc(0, 0, enemy.radius + 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
       ctx.fillStyle = enemy.hue;
-      ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+      ctx.arc(0, 0, enemy.radius, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
       ctx.fillStyle = "#171b1b";
-      ctx.arc(enemy.x, enemy.y, enemy.radius * 0.38, 0, Math.PI * 2);
+      ctx.arc(0, 0, enemy.radius * 0.38, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
 
     const barWidth = 30;
     const barHeight = 4;
@@ -435,7 +486,13 @@ function draw() {
   const selectedCharacter = characters.find((character) => character.id === selectedCharacterId);
   if (!flicker && selectedCharacter?.image.complete && selectedCharacter.image.naturalWidth > 0) {
     const spriteSize = 96;
-    ctx.drawImage(selectedCharacter.image, player.x - spriteSize / 2, player.y - spriteSize / 2, spriteSize, spriteSize);
+    const bob = player.isMoving ? Math.abs(Math.sin(player.animationTime)) * 3 : Math.sin(player.animationTime) * 0.8;
+    const squash = player.isMoving ? 1 + Math.sin(player.animationTime * 2) * 0.015 : 1;
+    ctx.save();
+    ctx.translate(player.x, player.y - bob);
+    ctx.scale(player.facing * squash, 1 / squash);
+    ctx.drawImage(selectedCharacter.image, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
+    ctx.restore();
   }
 }
 

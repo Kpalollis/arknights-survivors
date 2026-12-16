@@ -143,6 +143,14 @@ kbd {
 }
 .character-portrait { display: grid; grid-column: 1 / -1; place-items: center; width: 100%; height: 130px; overflow: hidden; background: rgb(9 13 14 / 42%); }
 .character-portrait img { width: 100%; height: 100%; object-fit: contain; }
+.character-card:hover .character-portrait img,
+.character-card.selected .character-portrait img {
+  animation: operator-idle 1.2s ease-in-out infinite;
+}
+@keyframes operator-idle {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.015); }
+}
 .character-info { display: grid; grid-column: 1; gap: 8px; }
 .character-role { color: #d6a957; font-size: 10px; letter-spacing: 0.1em; }
 .character-info strong { font: 600 22px Impact, "Arial Narrow", sans-serif; letter-spacing: 0.07em; }
