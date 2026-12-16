@@ -66,6 +66,13 @@ const deployButton = document.querySelector("#deploy");
 const levelOverlay = document.querySelector("#level-overlay");
 const upgradeOptions = document.querySelector("#upgrade-options");
 const gameOverOverlay = document.querySelector("#game-over");
+const storyIntro = document.querySelector("#story-intro");
+const storyContinue = document.querySelector("#story-continue");
+const storyEyebrow = document.querySelector("#story-eyebrow");
+const storySubtitle = document.querySelector("#story-subtitle");
+const storyTitle = document.querySelector("#story-title");
+const storyText = document.querySelector("#story-text");
+const storyCharacter = document.querySelector("#story-character");
 const keys = new Set();
 const waveDuration = 30;
 const baseEnemyHealth = 48;
@@ -106,6 +113,7 @@ let lastFrame = 0;
 let spawnClock = 0;
 let state;
 let selectedCharacterId = null;
+let storyProgress = 0;
 
 function createState() {
   return {
@@ -173,6 +181,49 @@ function createState() {
       alpha: Math.random() * 0.22 + 0.04,
     })),
   };
+}
+
+const storySlides = [
+  {
+    eyebrow: "ΑΡΧΕΙΟ // ΤΕΛΕΥΤΑΙΟ ΦΩΣ",
+    subtitle: "Ο ΚΟΣΜΟΣ ΒΡΙΣΚΕΤΑΙ ΣΤΗΝ ΑΚΡΗ ΤΗΣ ΚΑΤΑΡΡΕΥΣΗΣ",
+    title: "ΔΕΝ ΕΠΡΕΠΕ ΝΑ ΣΗΚΩΘΟΥΝ",
+    text: "Για χρόνια, Frost Nova και PATRIOT θεωρούνταν νεκροί.<br>Τότε, κάποιος που δεν μπορούμε να αναγνωρίσουμε τους αναστήθηκε.",
+    character: "ΑΓΝΩΣΤΗ ΑΝΑΣΤΑΣΗ // ΑΙΤΙΑ ΑΠΟΦΑΣΗΣ: ΑΓΝΩΣΤΗ",
+  },
+  {
+    eyebrow: "ΣΥΝΑΝΤΗΣΗ // ΕΠΙΚΟΙΝΩΝΙΑ ΑΝΑΚΑΤΕΒΕΙ",
+    subtitle: "ΔΥΟ ΦΩΝΕΣ. ΤΟ ΙΔΙΟ ΑΠΟΤΥΧΗΜΕΝΟ ΠΑΡΕΛΘΟΝ.",
+    title: "ΕΡΩΤΗΣΕΙΣ ΠΟΥ ΔΕΝ ΕΧΟΥΝ ΑΠΑΝΤΗΣΗ",
+    text: "«Πού είμαστε;»<br>«Κοντά σε εκείνο το μέρος που πάντα προσευχόμασταν να μην επιστρέψουμε.»",
+    character: "FROST NOVA — «Και ποιος μας έφερε πίσω;»<br>PATRIOT — «Κάποιος μας χρειάζεται. Πολύ.»",
+  },
+  {
+    eyebrow: "ΤΡΕΧΟΝΣΑ ΚΡΙΣΗ // ΠΡΩΤΗ ΖΩΝΗ",
+    subtitle: "Η PRIESTESS ΕΧΕΙ ΚΑΤΑΛΑΒΕΙ ΤΟ ΜΙΣΟ ΚΟΣΜΟ",
+    title: "Η ΖΩΗ ΓΙΝΕΤΑΙ ΘΑΝΑΤΟΣ",
+    text: "Οι πόλεις πέφτουν. Οι στρατοί σβήνουν.<br>Η Priestess έχει ήδη καταλάβει τα μισά εδάφη και προχωρά χωρίς να στρέφει.",
+    character: "ΚΑΤΑΣΤΡΟΦΗ ΠΕΡΙΟΧΗΣ // ΕΚΤΙΜΗΣΗ: ΚΑΤΑΡΡΕΥΣΗ ΕΝΤΟΣ ΩΡΩΝ",
+  },
+  {
+    eyebrow: "ΤΕΛΕΥΤΑΙΑ ΑΠΟΣΤΟΛΗ // ΣΚΑΦΟΣ DOCTOR",
+    subtitle: "ΟΙ ΟΡΚΟΙ ΤΟΥΣ ΔΕΝ ΤΕΛΕΙΩΣΑΝ",
+    title: "ΣΩΣΤΕ ΤΟΝ DOCTOR",
+    text: "Πριν η Priestess φτάσει στο σκάφος του Doctor, οι δύο ήρωες πρέπει να τους ενώσουν ξανά.<br>Το φως έχει εξαντληθεί. Το μόνο που απομένει είναι η αντίσταση.",
+    character: "FROST NOVA / PATRIOT — ΑΠΟΣΤΟΛΗ ΕΝΕΡΓΟΠΟΙΗΜΕΝΗ",
+  },
+];
+
+function renderStorySlide() {
+  const slide = storySlides[Math.min(storyProgress, storySlides.length - 1)];
+  storyEyebrow.textContent = slide.eyebrow;
+  storySubtitle.textContent = slide.subtitle;
+  storyTitle.textContent = slide.title;
+  storyText.innerHTML = slide.text;
+  storyCharacter.innerHTML = slide.character;
+  storyContinue.innerHTML = storyProgress === storySlides.length - 1
+    ? 'DEPLOY <span aria-hidden="true">↗</span>'
+    : 'CONTINUE <span aria-hidden="true">↗</span>';
 }
 
 function resize() {
@@ -902,6 +953,15 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resize);
+storyContinue.addEventListener("click", () => {
+  if (storyProgress < storySlides.length - 1) {
+    storyProgress += 1;
+    renderStorySlide();
+  } else {
+    storyIntro.classList.add("hidden");
+    characterSelectOverlay.classList.remove("hidden");
+  }
+});
 deployButton.addEventListener("click", () => {
   if (!selectedCharacterId) return;
   const selectedCharacter = characters.find((character) => character.id === selectedCharacterId);
@@ -929,13 +989,17 @@ document.querySelector("#restart").addEventListener("click", () => {
   }
   deployButton.disabled = true;
   deployButton.innerHTML = 'SELECT AN OPERATOR <span aria-hidden="true">↗</span>';
-  characterSelectOverlay.classList.remove("hidden");
+  characterSelectOverlay.classList.add("hidden");
+  storyIntro.classList.remove("hidden");
+  storyProgress = 0;
+  renderStorySlide();
   lastFrame = performance.now();
   updateHud();
 });
 
 resize();
 renderCharacterRoster();
+renderStorySlide();
 state = createState();
 updateHud();
 requestAnimationFrame(frame);

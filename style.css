@@ -126,6 +126,68 @@ kbd {
   background: rgb(7 10 11 / 74%);
   backdrop-filter: blur(5px);
 }
+.story-intro {
+  z-index: 4;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, rgb(7 10 11 / 92%), rgb(7 10 11 / 48%) 55%, rgb(7 10 11 / 88%)),
+    radial-gradient(circle at 72% 45%, #3b4a42 0, #111719 38%, #070a0b 78%);
+}
+.story-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, transparent 55%, rgb(7 10 11 / 84%) 100%),
+    repeating-linear-gradient(90deg, rgb(214 169 87 / 3%) 0 1px, transparent 1px 64px);
+  animation: story-vignette 8s ease-in-out infinite alternate;
+}
+@keyframes story-vignette {
+  from { opacity: 0.55; transform: scale(1); }
+  to { opacity: 1; transform: scale(1.025); }
+}
+.story-panel {
+  position: relative;
+  width: min(760px, calc(100% - 24px));
+  text-align: left;
+  padding: 48px 54px;
+  border-left: 2px solid #d6a957;
+  background: linear-gradient(90deg, rgb(12 17 18 / 92%), rgb(12 17 18 / 18%));
+}
+.story-subtitle {
+  margin: 18px 0 6px;
+  color: #d6a957;
+  font: 700 12px Impact, "Arial Narrow", sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.story-panel h2 {
+  max-width: 650px;
+  margin: 8px 0 14px;
+  font-size: clamp(38px, 8vw, 74px);
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.story-divider {
+  width: 92px;
+  height: 2px;
+  margin: 22px 0;
+  background: #d6a957;
+}
+.story-text {
+  max-width: 620px;
+  margin: 0;
+  color: #c1c9c5;
+  font-size: clamp(14px, 2vw, 18px);
+  line-height: 1.8;
+}
+.story-character {
+  margin: 24px 0 20px;
+  color: #91aaa0;
+  font: 700 11px Impact, "Arial Narrow", sans-serif;
+  letter-spacing: 0.14em;
+}
+.story-button { margin: 0; }
 .hidden { display: none; }
 .panel { width: min(660px, 100%); text-align: center; }
 .panel .eyebrow { color: #d6a957; }
@@ -218,6 +280,12 @@ kbd {
 .restart-button span { margin-left: 12px; }
 
 @media (max-width: 600px) {
+  .story-panel {
+    width: calc(100% - 20px);
+    padding: 30px 24px;
+  }
+  .story-panel h2 { font-size: clamp(34px, 13vw, 52px); }
+  .story-text { font-size: 13px; line-height: 1.65; }
   .hud { padding: 20px; }
   .brand h1 { font-size: 21px; }
   .brand-mark { font-size: 25px; }

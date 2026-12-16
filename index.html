@@ -43,7 +43,26 @@
 
       <p class="controls">MOVE <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> OR <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></p>
 
-      <section id="character-select" class="overlay selection-overlay" aria-live="polite">
+      <section id="story-intro" class="overlay story-intro" aria-live="polite">
+        <div class="story-vignette" aria-hidden="true"></div>
+        <div class="panel story-panel">
+          <p id="story-eyebrow" class="eyebrow">ΑΡΧΕΙΟ // ΤΕΛΕΥΤΑΙΟ ΦΩΣ</p>
+          <p id="story-subtitle" class="story-subtitle">Ο ΚΟΣΜΟΣ ΒΡΙΣΚΕΤΑΙ ΣΤΗΝ ΑΚΡΗ ΤΗΣ ΚΑΤΑΡΡΕΥΣΗΣ</p>
+          <h2 id="story-title">ΔΕΝ ΕΠΡΕΠΕ ΝΑ ΣΗΚΩΘΟΥΝ</h2>
+          <div class="story-divider" aria-hidden="true"></div>
+          <p id="story-text" class="story-text">
+            Για χρόνια οι δύο ήρωες θεωρούνταν νεκροί.<br>
+            Χωρίς νεκρώσιμο θάνατο, χωρίς αντίο, η μοναδική προειδοποίηση ήταν η σιωπή.<br>
+            Μέχρι σήμερα.
+          </p>
+          <p id="story-character" class="story-character">ΚΑΤΑΓΡΑΦΗ ΑΓΝΩΣΤΗΣ ΑΝΑΣΤΑΣΗΣ // ΣΤΟΙΧΕΙΑ ΑΚΡΙΒΗΣ ΕΠΑΝΑΛΗΨΗΣ</p>
+          <button id="story-continue" class="restart-button story-button" type="button">
+            CONTINUE <span aria-hidden="true">↗</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="character-select" class="overlay selection-overlay hidden" aria-live="polite">
         <div class="panel selection-panel">
           <p class="eyebrow">ROSTER // 2 OPERATORS AVAILABLE</p>
           <h2>SELECT OPERATOR</h2>
