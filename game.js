@@ -73,6 +73,7 @@ const storySubtitle = document.querySelector("#story-subtitle");
 const storyTitle = document.querySelector("#story-title");
 const storyText = document.querySelector("#story-text");
 const storyCharacter = document.querySelector("#story-character");
+const storyProgressElement = document.querySelector("#story-progress");
 const keys = new Set();
 const waveDuration = 30;
 const baseEnemyHealth = 48;
@@ -185,31 +186,55 @@ function createState() {
 
 const storySlides = [
   {
-    eyebrow: "ΑΡΧΕΙΟ // ΤΕΛΕΥΤΑΙΟ ΦΩΣ",
+    eyebrow: "ΑΡΧΕΙΟ // ΤΟ ΤΕΛΕΥΤΑΙΟ ΦΩΣ",
     subtitle: "Ο ΚΟΣΜΟΣ ΒΡΙΣΚΕΤΑΙ ΣΤΗΝ ΑΚΡΗ ΤΗΣ ΚΑΤΑΡΡΕΥΣΗΣ",
     title: "ΔΕΝ ΕΠΡΕΠΕ ΝΑ ΣΗΚΩΘΟΥΝ",
-    text: "Για χρόνια, Frost Nova και PATRIOT θεωρούνταν νεκροί.<br>Τότε, κάποιος που δεν μπορούμε να αναγνωρίσουμε τους αναστήθηκε.",
-    character: "ΑΓΝΩΣΤΗ ΑΝΑΣΤΑΣΗ // ΑΙΤΙΑ ΑΠΟΦΑΣΗΣ: ΑΓΝΩΣΤΗ",
+    text: "Για χρόνια, το όνομα Frost Nova και η ασπίδα του PATRIOT είχαν μείνει μόνο σε παλιά αρχεία.<br><br>Όμως, όταν οι τελευταίες μηχανές σταμάτησαν, μια άγνωστη οντότητα έσπασε την σιωπή.<br>Χωρίς να δώσει όνομα ή αιτία, τους έφερε πίσω.",
+    character: "ΚΑΤΑΓΡΑΦΗ ΑΓΝΩΣΤΗΣ ΑΝΑΣΤΑΣΗΣ // ΑΙΤΙΑ: ΑΓΝΩΣΤΗ",
   },
   {
-    eyebrow: "ΣΥΝΑΝΤΗΣΗ // ΕΠΙΚΟΙΝΩΝΙΑ ΑΝΑΚΑΤΕΒΕΙ",
-    subtitle: "ΔΥΟ ΦΩΝΕΣ. ΤΟ ΙΔΙΟ ΑΠΟΤΥΧΗΜΕΝΟ ΠΑΡΕΛΘΟΝ.",
-    title: "ΕΡΩΤΗΣΕΙΣ ΠΟΥ ΔΕΝ ΕΧΟΥΝ ΑΠΑΝΤΗΣΗ",
-    text: "«Πού είμαστε;»<br>«Κοντά σε εκείνο το μέρος που πάντα προσευχόμασταν να μην επιστρέψουμε.»",
-    character: "FROST NOVA — «Και ποιος μας έφερε πίσω;»<br>PATRIOT — «Κάποιος μας χρειάζεται. Πολύ.»",
+    eyebrow: "ΠΡΩΤΟ ΜΕΤΑΤΟΠΙΣΜΟ // ΖΩΝΗ ΜΗΔΕΝ",
+    subtitle: "ΔΥΟ ΦΩΝΕΣ ΑΠΟ ΤΟ ΙΔΙΟ ΤΕΛΕΥΤΑΙΟ ΟΝΕΙΡΟ",
+    title: "ΤΟ ΑΝΑΜΜΕΝΟ ΦΩΣ",
+    text:
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Πού είμαστε;<br>" +
+      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Κοντά σε εκείνο το μέρος που πάντα προσευχόμασταν να μην ξαναδούμε.<br>" +
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Το σώμα ξύπνησε πριν από τη μνήμη. Τώρα, όμως, θυμάμαι όσα χάθηκαν.<br>" +
+      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Τότε ξέρεις γιατί είμαστε ξανά εδώ.",
+    character: "FROST NOVA / PATRIOT // Η ΠΡΩΤΗ ΕΠΑΦΗ ΜΕΤΑ ΤΗΝ ΑΝΑΣΤΑΣΗ",
   },
   {
-    eyebrow: "ΤΡΕΧΟΝΣΑ ΚΡΙΣΗ // ΠΡΩΤΗ ΖΩΝΗ",
-    subtitle: "Η PRIESTESS ΕΧΕΙ ΚΑΤΑΛΑΒΕΙ ΤΟ ΜΙΣΟ ΚΟΣΜΟ",
-    title: "Η ΖΩΗ ΓΙΝΕΤΑΙ ΘΑΝΑΤΟΣ",
-    text: "Οι πόλεις πέφτουν. Οι στρατοί σβήνουν.<br>Η Priestess έχει ήδη καταλάβει τα μισά εδάφη και προχωρά χωρίς να στρέφει.",
-    character: "ΚΑΤΑΣΤΡΟΦΗ ΠΕΡΙΟΧΗΣ // ΕΚΤΙΜΗΣΗ: ΚΑΤΑΡΡΕΥΣΗ ΕΝΤΟΣ ΩΡΩΝ",
+    eyebrow: "ΚΟΙΝΗ ΕΝΟΧΗ // ΑΠΑΓΟΡΕΥΜΕΝΟ ΑΡΧΕΙΟ",
+    subtitle: "ΚΑΠΟΙΟΣ ΕΠΙΣΤΡΕΨΕ ΠΡΙΝ ΑΠΟ ΜΑΣ",
+    title: "Η ΕΝΤΟΛΗ ΠΟΥ ΜΕΝΕΙ",
+    text:
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Δεν είμαστε μόνο ζωντανοί. Ακούμε κάτι.<br>" +
+      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Μια εντολή; Ή ένα αίτημα βοήθειας;<br>" +
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Το όνομα που ακούω είναι ένα: DOCTOR.",
+    character: "ΣΥΝΔΕΣΗ ΑΝΕΥΡΕΘΕΙ // ΑΝΑΖΗΤΗΣΗ ΣΚΑΦΟΥΣ",
   },
   {
-    eyebrow: "ΤΕΛΕΥΤΑΙΑ ΑΠΟΣΤΟΛΗ // ΣΚΑΦΟΣ DOCTOR",
+    eyebrow: "ΕΠΙΔΟΜΗ ΣΗΜΕΡΑ // Η ΧΩΡΑ ΑΛΛΑΖΕΙ ΧΕΡΙΑ",
+    subtitle: "Η PRIESTESS ΕΧΕΙ ΚΑΤΑΛΑΒΕΙ ΤΟ ΜΙΣΟ ΤΟΥ ΚΟΣΜΟΥ",
+    title: "Η ΜΙΣΗ ΓΗ ΕΧΕΙ ΠΕΣΕΙ",
+    text: "Οι πόλεις κατέρρευσαν. Οι δρόμοι γεμίσαν με σκόνη, σκουριά και ερειπωμένες μηχανές.<br><br>Η Priestess έχει καταλάβει τα μισά εδάφη και συνεχίζει την προέλασή της. Όποια αντίσταση τη συναντήσει, είτε χωρίζεται είτε καταρρέει.",
+    character: "ΚΑΤΑΣΤΡΟΦΗ ΠΕΡΙΟΧΗΣ // Η ΤΕΛΕΥΤΑΙΑ ΑΣΦΑΛΗΣ ΖΩΝΗ ΕΧΕΙ ΜΕΙΝΕΙ",
+  },
+  {
+    eyebrow: "ΤΡΕΧΟΝ ΕΠΕΙΓΟΝ // ΤΟ ΣΚΑΦΟΣ ΤΟΥ DOCTOR",
+    subtitle: "Ο ΧΡΟΝΟΣ ΕΙΝΑΙ Η ΤΕΛΕΥΤΑΙΑ ΠΙΟΤΙΚΗ ΑΣΠΙΔΑ",
+    title: "Η PRIESTESS ΠΛΗΣΙΑΖΕΙ",
+    text: "Το σκάφος του Doctor βρίσκεται στον τελευταίο ασφαλή κύκλο. Όμως η Priestess είναι ήδη κοντά.<br><br>Μόλις έρθει η αυγή, δεν θα υπάρχει καταφύγιο.",
+    character: "ΑΝΙΧΝΕΥΣΗ // ΚΑΤΑΦΥΓΙΟ ΕΠΙΚΙΝΔΥΝΟ",
+  },
+  {
+    eyebrow: "ΤΕΛΕΥΤΑΙΑ ΑΠΟΣΤΟΛΗ // ΞΕΚΙΝΑ ΤΩΡΑ",
     subtitle: "ΟΙ ΟΡΚΟΙ ΤΟΥΣ ΔΕΝ ΤΕΛΕΙΩΣΑΝ",
     title: "ΣΩΣΤΕ ΤΟΝ DOCTOR",
-    text: "Πριν η Priestess φτάσει στο σκάφος του Doctor, οι δύο ήρωες πρέπει να τους ενώσουν ξανά.<br>Το φως έχει εξαντληθεί. Το μόνο που απομένει είναι η αντίσταση.",
+    text:
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Μας σήκωσαν ξανά. Αν το έκαναν για κάποιο λόγο, ελπίζω να είναι για να σώσουμε τον DOCTOR.<br>" +
+      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Δόσε μου κάλυψη από μακριά. Εγώ θα κρατήσω το μέτωπο.<br>" +
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Και θα μείνουμε μαζί μέχρι να φτάσουμε στον DOCTOR.",
     character: "FROST NOVA / PATRIOT — ΑΠΟΣΤΟΛΗ ΕΝΕΡΓΟΠΟΙΗΜΕΝΗ",
   },
 ];
@@ -221,6 +246,7 @@ function renderStorySlide() {
   storyTitle.textContent = slide.title;
   storyText.innerHTML = slide.text;
   storyCharacter.innerHTML = slide.character;
+  storyProgressElement.textContent = `${String(storyProgress + 1).padStart(2, "0")} / ${String(storySlides.length).padStart(2, "0")}`;
   storyContinue.innerHTML = storyProgress === storySlides.length - 1
     ? 'DEPLOY <span aria-hidden="true">↗</span>'
     : 'CONTINUE <span aria-hidden="true">↗</span>';
@@ -953,13 +979,21 @@ window.addEventListener("keydown", (event) => {
 window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
 window.addEventListener("blur", () => keys.clear());
 window.addEventListener("resize", resize);
-storyContinue.addEventListener("click", () => {
+function advanceStory() {
   if (storyProgress < storySlides.length - 1) {
     storyProgress += 1;
     renderStorySlide();
   } else {
     storyIntro.classList.add("hidden");
     characterSelectOverlay.classList.remove("hidden");
+  }
+}
+
+storyContinue.addEventListener("click", advanceStory);
+window.addEventListener("keydown", (event) => {
+  if (!storyIntro.classList.contains("hidden") && ["enter", " ", "arrowright"].includes(event.key.toLowerCase())) {
+    event.preventDefault();
+    advanceStory();
   }
 });
 deployButton.addEventListener("click", () => {
@@ -989,10 +1023,8 @@ document.querySelector("#restart").addEventListener("click", () => {
   }
   deployButton.disabled = true;
   deployButton.innerHTML = 'SELECT AN OPERATOR <span aria-hidden="true">↗</span>';
-  characterSelectOverlay.classList.add("hidden");
-  storyIntro.classList.remove("hidden");
-  storyProgress = 0;
-  renderStorySlide();
+  storyIntro.classList.add("hidden");
+  characterSelectOverlay.classList.remove("hidden");
   lastFrame = performance.now();
   updateHud();
 });

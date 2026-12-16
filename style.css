@@ -181,6 +181,16 @@ kbd {
   font-size: clamp(14px, 2vw, 18px);
   line-height: 1.8;
 }
+.story-speaker {
+  display: inline-block;
+  min-width: 118px;
+  margin-right: 8px;
+  font-family: Impact, "Arial Narrow", sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.frost-speaker { color: #82d9cb; }
+.patriot-speaker { color: #d6a957; }
 .story-character {
   margin: 24px 0 20px;
   color: #91aaa0;
@@ -188,6 +198,15 @@ kbd {
   letter-spacing: 0.14em;
 }
 .story-button { margin: 0; }
+.story-progress {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  margin: 0;
+  color: #788782;
+  font: 700 10px Impact, "Arial Narrow", sans-serif;
+  letter-spacing: 0.14em;
+}
 .hidden { display: none; }
 .panel { width: min(660px, 100%); text-align: center; }
 .panel .eyebrow { color: #d6a957; }
