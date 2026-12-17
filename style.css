@@ -278,7 +278,7 @@ kbd {
 .panel .eyebrow { color: #d6a957; }
 .panel h2 { margin: 7px 0; font-size: clamp(27px, 5vw, 40px); font-weight: 700; }
 .panel-copy { margin: 0 0 25px; color: #a7b0ac; font-size: 13px; line-height: 1.7; }
-.selection-panel { width: min(560px, 100%); }
+.selection-panel { width: min(780px, 100%); }
 .meta-progress {
   display: flex;
   justify-content: center;
@@ -314,9 +314,11 @@ kbd {
   outline: none;
 }
 .character-portrait { display: grid; grid-column: 1 / -1; place-items: center; width: 100%; height: 130px; overflow: hidden; background: rgb(9 13 14 / 42%); }
-.character-portrait img { width: 100%; height: 100%; object-fit: contain; }
+.character-portrait img, .character-portrait video { width: 100%; height: 100%; object-fit: contain; }
 .character-card:hover .character-portrait img,
-.character-card.selected .character-portrait img {
+.character-card.selected .character-portrait img,
+.character-card:hover .character-portrait video,
+.character-card.selected .character-portrait video {
   animation: operator-idle 1.2s ease-in-out infinite;
 }
 @keyframes operator-idle {

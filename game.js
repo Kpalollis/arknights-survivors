@@ -8,6 +8,14 @@ const rangedPersonalUpgrades = [
   { name: "Kinetic Core", description: "Gain 12% movement speed while firing.", apply: (player) => { player.speed *= 1.12; } },
 ];
 
+const absinthePersonalUpgrades = [
+  { name: "Unlock: Arcane Barrage", description: "Unlock a focused barrage of arcane bolts.", apply: (player) => { player.abilityUnlocked = true; player.abilityClock = player.abilityCooldown; } },
+  { name: "Penumbral Volley", description: "Arcane Barrage fires 4 more bolts per burst.", apply: (player) => { player.frostNovaBolts += 4; } },
+  { name: "Quick Incantation", description: "Arcane Barrage cooldown is reduced by 15%.", apply: (player) => { player.abilityCooldown *= 0.85; } },
+  { name: "Dark Resonance", description: "Arcane Barrage damage increases by 50%.", apply: (player) => { player.abilityDamage *= 1.5; } },
+  { name: "Kinetic Core", description: "Gain 12% movement speed while firing.", apply: (player) => { player.speed *= 1.12; } },
+];
+
 const meleePersonalUpgrades = [
   { name: "Unlock: Blade Surge", description: "Unlock Blade Surge: unleash a close-range arc.", apply: (player) => { player.abilityUnlocked = true; player.abilityClock = player.abilityCooldown; } },
   { name: "Spear Throw", description: "PATRIOT throws his spear at the nearest enemy.", apply: (player) => { player.spearThrowUnlocked = true; } },
@@ -23,7 +31,7 @@ const characters = [
   {
     id: "field-operator-01",
     name: "Frost Nova",
-    imagePath: "assets/images/image.png",
+    imagePath: "assets/protagonists/frost-nova/portrait.png",
     melee: false,
     abilityName: "Frost Nova",
     abilityDescription: "Locks forward and launches multiple ice shards for 3 seconds.",
@@ -31,20 +39,42 @@ const characters = [
   {
     id: "field-operator-02",
     name: "PATRIOT",
-    imagePath: "assets/images/image copy.png",
+    imagePath: "assets/protagonists/patriot/portrait.png",
     melee: true,
     abilityName: "BLADE SURGE",
     abilityDescription: "Unleashes a damaging close-range arc every 7 seconds.",
   },
+  {
+    id: "absinthe",
+    name: "ABSINTHE",
+    videoPath: "assets/protagonists/absinthe/animation.webm",
+    melee: false,
+    abilityName: "ARCANE BARRAGE",
+    abilityDescription: "Channels a focused barrage of ranged attacks.",
+  },
 ].map((character) => {
+  if (character.videoPath) {
+    const video = document.createElement("video");
+    video.src = character.videoPath;
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.addEventListener("error", () => console.error(`Could not load operator video: ${character.videoPath}`));
+    video.load();
+    return { ...character, video };
+  }
   const image = new Image();
   image.addEventListener("error", () => console.error(`Could not load operator image: ${character.imagePath}`));
   image.src = character.imagePath;
   return { ...character, image };
 });
 const enemyImage = new Image();
-enemyImage.addEventListener("error", () => console.error("Could not load enemy image: assets/images/image copy 2.png"));
-enemyImage.src = "assets/images/image copy 2.png";
+enemyImage.addEventListener("error", () => console.error("Could not load enemy image: assets/enemies/regular/sprite.png"));
+enemyImage.src = "assets/enemies/regular/sprite.png";
+const priestessImage = new Image();
+priestessImage.addEventListener("error", () => console.error("Could not load Priestess image: assets/enemies/priestess/sprite.png"));
+priestessImage.src = "assets/enemies/priestess/sprite.png";
 const timerElement = document.querySelector("#timer");
 const levelElement = document.querySelector("#level");
 const waveElement = document.querySelector("#wave");
@@ -125,6 +155,11 @@ const evolutionUpgrades = [
   { name: "Evolution: Royal Spear", description: "The spear gains 3 pierces and 70% damage.", apply: (player) => { player.spearPierce += 3; player.spearDamage *= 1.7; } },
   { name: "Relic: Ember Sign", description: "Gain 12% damage and 15 maximum health.", apply: (player) => { player.damage *= 1.12; player.maxHealth += 15; player.health += 15; } },
   { name: "Relic: Silent Bell", description: "Gain 10% critical chance and 25 health.", apply: (player) => { player.critChance = Math.min(0.9, player.critChance + 0.1); player.maxHealth += 25; player.health += 25; } },
+];
+
+const absintheEvolutionUpgrades = [
+  { name: "Evolution: Umbral Storm", description: "Arcane Barrage fires 7 more bolts and deals increased damage.", apply: (player) => { player.frostNovaBolts += 7; player.abilityDamage *= 1.5; } },
+  { name: "Relic: Nightglass", description: "Gain 12% damage and 15 maximum health.", apply: (player) => { player.damage *= 1.12; player.maxHealth += 15; player.health += 15; } },
 ];
 
 let width = 0;
@@ -408,6 +443,10 @@ function updateHud() {
 
 function selectCharacter(characterId) {
   selectedCharacterId = characterId;
+  const selectedCharacter = characters.find((character) => character.id === characterId);
+  if (selectedCharacter?.video) {
+    selectedCharacter.video.play().catch((error) => console.error(`Could not play operator video: ${selectedCharacter.videoPath}`, error));
+  }
   for (const card of characterRoster.querySelectorAll(".character-card")) {
     const isSelected = card.dataset.characterId === characterId;
     card.classList.toggle("selected", isSelected);
@@ -427,10 +466,16 @@ function renderCharacterRoster() {
 
     const portrait = document.createElement("span");
     portrait.className = "character-portrait";
-    const image = document.createElement("img");
-    image.src = character.imagePath;
-    image.alt = `Portrait of ${character.name}`;
-    portrait.append(image);
+    if (character.video) {
+      character.video.setAttribute("aria-label", `Animated portrait of ${character.name}`);
+      portrait.append(character.video);
+      character.video.play().catch((error) => console.error(`Could not play operator video: ${character.videoPath}`, error));
+    } else {
+      const image = document.createElement("img");
+      image.src = character.imagePath;
+      image.alt = `Portrait of ${character.name}`;
+      portrait.append(image);
+    }
 
     const info = document.createElement("span");
     info.className = "character-info";
@@ -648,7 +693,9 @@ function showUpgradeChoices() {
   levelOverlay.classList.remove("hidden");
   upgradeOptions.replaceChildren();
   const characterUpgrades = state.player.melee ? meleeUpgrades : rangedUpgrades;
-  const personalUpgrades = state.player.melee ? meleePersonalUpgrades : rangedPersonalUpgrades;
+  const personalUpgrades = selectedCharacterId === "absinthe"
+    ? absinthePersonalUpgrades
+    : state.player.melee ? meleePersonalUpgrades : rangedPersonalUpgrades;
   const availablePersonalUpgrades = personalUpgrades.filter((upgrade) =>
     state.player.abilityUnlocked
       ? !upgrade.name.startsWith("Unlock:")
@@ -658,7 +705,9 @@ function showUpgradeChoices() {
     ...commonUpgrades,
     ...characterUpgrades,
     ...availablePersonalUpgrades,
-    ...(state.level >= 3 ? evolutionUpgrades : []),
+    ...(state.level >= 3
+      ? selectedCharacterId === "absinthe" ? absintheEvolutionUpgrades : evolutionUpgrades
+      : []),
   ];
   const choices = pool.sort(() => Math.random() - 0.5).slice(0, 3);
   choices.forEach((upgrade, index) => {
@@ -671,8 +720,10 @@ function showUpgradeChoices() {
         : meleePersonalUpgrades.includes(upgrade)
           ? "PERSONAL"
         : rangedPersonalUpgrades.includes(upgrade)
+          || absinthePersonalUpgrades.includes(upgrade)
           ? "PERSONAL"
         : evolutionUpgrades.includes(upgrade)
+          || absintheEvolutionUpgrades.includes(upgrade)
           ? "EVOLUTION"
         : "COMMON";
     button.innerHTML = `<span class="upgrade-number">0${index + 1} // ${category}</span><strong>${upgrade.name}</strong><span>${upgrade.description}</span>`;
@@ -875,7 +926,8 @@ function update(delta) {
           pierce: 1,
           hit: new Set(),
           life: 2.5,
-          ice: true,
+          ice: selectedCharacterId !== "absinthe",
+          arcane: selectedCharacterId === "absinthe",
           slowClock: 2,
         });
       }
@@ -1123,8 +1175,9 @@ function draw() {
 
   for (const enemy of state.enemies) {
     const enemyScale = enemy.enemyType === "priestess" ? 4.2 : enemy.enemyType === "boss" ? 3.2 : enemy.enemyType === "elite" ? 1.9 : 1.35;
-    const spriteWidth = (enemyImage.naturalWidth || enemy.radius * 2) * enemyScale;
-    const spriteHeight = (enemyImage.naturalHeight || enemy.radius * 2) * enemyScale;
+    const enemySprite = enemy.enemyType === "priestess" ? priestessImage : enemyImage;
+    const spriteWidth = (enemySprite.naturalWidth || enemy.radius * 2) * enemyScale;
+    const spriteHeight = (enemySprite.naturalHeight || enemy.radius * 2) * enemyScale;
     const enemyBob = Math.sin(enemy.animationTime) * 2;
     const enemyLean = Math.atan2(state.player.y - enemy.y, state.player.x - enemy.x) * 0.04;
     if (enemy.enemyType !== "normal") {
@@ -1132,7 +1185,9 @@ function draw() {
       ctx.translate(enemy.x - cameraX, enemy.y - cameraY);
       ctx.fillStyle = enemy.enemyType === "boss"
         ? "rgb(215 125 85 / 18%)"
-        : "rgb(127 195 180 / 16%)";
+        : enemy.enemyType === "priestess"
+          ? "rgb(157 121 189 / 20%)"
+          : "rgb(127 195 180 / 16%)";
       ctx.beginPath();
       ctx.arc(0, 0, enemy.radius * (enemy.enemyType === "boss" ? 1.8 : 1.45), 0, Math.PI * 2);
       ctx.fill();
@@ -1142,8 +1197,8 @@ function draw() {
     ctx.translate(enemy.x - cameraX, enemy.y - cameraY + enemyBob);
     ctx.rotate(enemyLean);
     ctx.scale(enemy.x < state.player.x ? 1 : -1, 1);
-    if (enemyImage.complete && enemyImage.naturalWidth > 0) {
-      ctx.drawImage(enemyImage, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
+    if (enemySprite.complete && enemySprite.naturalWidth > 0) {
+      ctx.drawImage(enemySprite, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
     } else {
       ctx.beginPath();
       ctx.fillStyle = `${enemy.hue}30`;
@@ -1189,6 +1244,16 @@ function draw() {
       ctx.lineTo(10, -7);
       ctx.lineTo(10, 7);
       ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (projectile.arcane) {
+      ctx.save();
+      ctx.translate(projectile.x - cameraX, projectile.y - cameraY);
+      ctx.fillStyle = "#c5a5ff";
+      ctx.shadowColor = "#8c5bd6";
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(0, 0, projectile.radius + 2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     } else if (projectile.ice) {
@@ -1264,14 +1329,21 @@ function draw() {
   const player = state.player;
   const flicker = player.invulnerable > 0 && Math.floor(player.invulnerable * 16) % 2 === 0;
   const selectedCharacter = characters.find((character) => character.id === selectedCharacterId);
-  if (!flicker && selectedCharacter?.image.complete && selectedCharacter.image.naturalWidth > 0) {
-    const spriteSize = 96;
+  const sprite = selectedCharacter?.video || selectedCharacter?.image;
+  const spriteReady = selectedCharacter?.video
+    ? selectedCharacter.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && selectedCharacter.video.videoWidth > 0
+    : selectedCharacter?.image.complete && selectedCharacter.image.naturalWidth > 0;
+  if (!flicker && sprite && spriteReady) {
+    const spriteHeight = 96;
+    const sourceWidth = selectedCharacter.video ? selectedCharacter.video.videoWidth : selectedCharacter.image.naturalWidth;
+    const sourceHeight = selectedCharacter.video ? selectedCharacter.video.videoHeight : selectedCharacter.image.naturalHeight;
+    const spriteWidth = spriteHeight * sourceWidth / sourceHeight;
     const bob = player.isMoving ? Math.abs(Math.sin(player.animationTime)) * 3 : Math.sin(player.animationTime) * 0.8;
     const squash = player.isMoving ? 1 + Math.sin(player.animationTime * 2) * 0.015 : 1;
     ctx.save();
     ctx.translate(width / 2, height / 2 - bob);
     ctx.scale(player.facing * squash, 1 / squash);
-    ctx.drawImage(selectedCharacter.image, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
+    ctx.drawImage(sprite, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
     ctx.restore();
   }
 }

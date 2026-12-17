@@ -20,8 +20,6 @@ Open `index.html` in a modern browser. No build step or dependencies are needed.
 
 ## Artwork
 
-Choose between two operators, with portraits from `assets/images/image.png` and
-`assets/images/image copy.png`. Add other game images in
-[`assets/images/`](assets/images/); see its README for suggested filenames and
-image specifications. Enemies use the sprite in
-`assets/images/image copy 2.png`.
+Choose between Frost Nova, PATRIOT, and Absinthe. Character and enemy artwork
+is organized into folders under [`assets/`](assets/); see
+[`assets/README.md`](assets/README.md) for the folder structure.
