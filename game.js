@@ -120,6 +120,12 @@ const keys = new Set();
 const waveDuration = 30;
 const baseEnemyHealth = 48;
 const enemyHealthPerWave = 24;
+const gameSettings = {
+  volume: 50,
+  screenShake: true,
+  damageNumbers: true,
+  reducedEffects: false,
+};
 
 const commonUpgrades = [
   { name: "Heavy Hitter", description: "Increase all damage by 25%.", apply: (player) => { player.damage *= 1.25; } },
@@ -173,6 +179,7 @@ let storyProgress = 0;
 function createState() {
   return {
     elapsed: 0,
+    screenShake: 0,
     wave: 1,
     kills: 0,
     level: 1,
@@ -251,56 +258,56 @@ function createState() {
 
 const storySlides = [
   {
-    eyebrow: "ΑΡΧΕΙΟ // ΤΟ ΤΕΛΕΥΤΑΙΟ ΦΩΣ",
-    subtitle: "Ο ΚΟΣΜΟΣ ΒΡΙΣΚΕΤΑΙ ΣΤΗΝ ΑΚΡΗ ΤΗΣ ΚΑΤΑΡΡΕΥΣΗΣ",
-    title: "ΔΕΝ ΕΠΡΕΠΕ ΝΑ ΣΗΚΩΘΟΥΝ",
-    text: "Για χρόνια, το όνομα Frost Nova και η ασπίδα του PATRIOT είχαν μείνει μόνο σε παλιά αρχεία.<br><br>Όμως, όταν οι τελευταίες μηχανές σταμάτησαν, μια άγνωστη οντότητα έσπασε την σιωπή.<br>Χωρίς να δώσει όνομα ή αιτία, τους έφερε πίσω.",
-    character: "ΚΑΤΑΓΡΑΦΗ ΑΓΝΩΣΤΗΣ ΑΝΑΣΤΑΣΗΣ // ΑΙΤΙΑ: ΑΓΝΩΣΤΗ",
+    eyebrow: "ARCHIVE // THE LAST LIGHT",
+    subtitle: "THE WORLD STANDS AT THE EDGE OF COLLAPSE",
+    title: "THEY SHOULD NEVER HAVE RISEN",
+    text: "For years, Frost Nova's name and PATRIOT's shield remained in old records.<br><br>Then the last machines fell silent, and an unknown presence broke the stillness.<br>Without a name or explanation, it brought them back.",
+    character: "UNKNOWN RESURRECTION // CAUSE: UNIDENTIFIED",
   },
   {
-    eyebrow: "ΠΡΩΤΟ ΜΕΤΑΤΟΠΙΣΜΟ // ΖΩΝΗ ΜΗΔΕΝ",
-    subtitle: "ΔΥΟ ΦΩΝΕΣ ΑΠΟ ΤΟ ΙΔΙΟ ΤΕΛΕΥΤΑΙΟ ΟΝΕΙΡΟ",
-    title: "ΤΟ ΑΝΑΜΜΕΝΟ ΦΩΣ",
+    eyebrow: "FIRST DISPLACEMENT // ZONE ZERO",
+    subtitle: "TWO VOICES FROM THE SAME FINAL DREAM",
+    title: "THE LIGHT THAT REMAINS",
     text:
-      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Πού είμαστε;<br>" +
-      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Κοντά σε εκείνο το μέρος που πάντα προσευχόμασταν να μην ξαναδούμε.<br>" +
-      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Το σώμα ξύπνησε πριν από τη μνήμη. Τώρα, όμως, θυμάμαι όσα χάθηκαν.<br>" +
-      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Τότε ξέρεις γιατί είμαστε ξανά εδώ.",
-    character: "FROST NOVA / PATRIOT // Η ΠΡΩΤΗ ΕΠΑΦΗ ΜΕΤΑ ΤΗΝ ΑΝΑΣΤΑΣΗ",
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Where are we?<br>" +
+      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Near the place we always prayed we would never see again.<br>" +
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> My body woke before my memories. Now I remember what we lost.<br>" +
+      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Then you know why we have returned.",
+    character: "FROST NOVA / PATRIOT // FIRST CONTACT AFTER THE RESURRECTION",
   },
   {
-    eyebrow: "ΚΟΙΝΗ ΕΝΟΧΗ // ΑΠΑΓΟΡΕΥΜΕΝΟ ΑΡΧΕΙΟ",
-    subtitle: "ΚΑΠΟΙΟΣ ΕΠΙΣΤΡΕΨΕ ΠΡΙΝ ΑΠΟ ΜΑΣ",
-    title: "Η ΕΝΤΟΛΗ ΠΟΥ ΜΕΝΕΙ",
+    eyebrow: "SHARED GUILT // RESTRICTED ARCHIVE",
+    subtitle: "SOMEONE RETURNED BEFORE US",
+    title: "THE ORDER THAT REMAINS",
     text:
-      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Δεν είμαστε μόνο ζωντανοί. Ακούμε κάτι.<br>" +
-      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Μια εντολή; Ή ένα αίτημα βοήθειας;<br>" +
-      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Το όνομα που ακούω είναι ένα: DOCTOR.",
-    character: "ΣΥΝΔΕΣΗ ΑΝΕΥΡΕΘΕΙ // ΑΝΑΖΗΤΗΣΗ ΣΚΑΦΟΥΣ",
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> We are not just alive. I can hear something.<br>" +
+      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> An order? Or a call for help?<br>" +
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> I hear one name: DOCTOR.",
+    character: "SIGNAL FOUND // SEARCHING FOR THE SHIP",
   },
   {
-    eyebrow: "ΕΠΙΔΟΜΗ ΣΗΜΕΡΑ // Η ΧΩΡΑ ΑΛΛΑΖΕΙ ΧΕΡΙΑ",
-    subtitle: "Η PRIESTESS ΕΧΕΙ ΚΑΤΑΛΑΒΕΙ ΤΟ ΜΙΣΟ ΤΟΥ ΚΟΣΜΟΥ",
-    title: "Η ΜΙΣΗ ΓΗ ΕΧΕΙ ΠΕΣΕΙ",
-    text: "Οι πόλεις κατέρρευσαν. Οι δρόμοι γεμίσαν με σκόνη, σκουριά και ερειπωμένες μηχανές.<br><br>Η Priestess έχει καταλάβει τα μισά εδάφη και συνεχίζει την προέλασή της. Όποια αντίσταση τη συναντήσει, είτε χωρίζεται είτε καταρρέει.",
-    character: "ΚΑΤΑΣΤΡΟΦΗ ΠΕΡΙΟΧΗΣ // Η ΤΕΛΕΥΤΑΙΑ ΑΣΦΑΛΗΣ ΖΩΝΗ ΕΧΕΙ ΜΕΙΝΕΙ",
+    eyebrow: "CURRENT SITUATION // THE WORLD CHANGES HANDS",
+    subtitle: "THE PRIESTESS HAS CLAIMED HALF THE WORLD",
+    title: "HALF THE WORLD HAS FALLEN",
+    text: "Cities have collapsed. Roads lie buried beneath dust, rust, and wreckage.<br><br>The Priestess has claimed half the territory and continues her advance. Any resistance in her path is scattered or crushed.",
+    character: "REGIONAL COLLAPSE // ONE SAFE ZONE REMAINS",
   },
   {
-    eyebrow: "ΤΡΕΧΟΝ ΕΠΕΙΓΟΝ // ΤΟ ΣΚΑΦΟΣ ΤΟΥ DOCTOR",
-    subtitle: "Ο ΧΡΟΝΟΣ ΕΙΝΑΙ Η ΤΕΛΕΥΤΑΙΑ ΠΙΟΤΙΚΗ ΑΣΠΙΔΑ",
-    title: "Η PRIESTESS ΠΛΗΣΙΑΖΕΙ",
-    text: "Το σκάφος του Doctor βρίσκεται στον τελευταίο ασφαλή κύκλο. Όμως η Priestess είναι ήδη κοντά.<br><br>Μόλις έρθει η αυγή, δεν θα υπάρχει καταφύγιο.",
-    character: "ΑΝΙΧΝΕΥΣΗ // ΚΑΤΑΦΥΓΙΟ ΕΠΙΚΙΝΔΥΝΟ",
+    eyebrow: "URGENT // THE DOCTOR'S SHIP",
+    subtitle: "TIME IS OUR LAST DEFENSE",
+    title: "THE PRIESTESS IS CLOSING IN",
+    text: "The Doctor's ship lies within the last safe perimeter. But the Priestess is already near.<br><br>When dawn comes, there will be nowhere left to hide.",
+    character: "THREAT DETECTED // SHELTER COMPROMISED",
   },
   {
-    eyebrow: "ΤΕΛΕΥΤΑΙΑ ΑΠΟΣΤΟΛΗ // ΞΕΚΙΝΑ ΤΩΡΑ",
-    subtitle: "ΟΙ ΟΡΚΟΙ ΤΟΥΣ ΔΕΝ ΤΕΛΕΙΩΣΑΝ",
-    title: "ΣΩΣΤΕ ΤΟΝ DOCTOR",
+    eyebrow: "FINAL OPERATION // BEGIN NOW",
+    subtitle: "THEIR VOWS ARE NOT YET FULFILLED",
+    title: "SAVE THE DOCTOR",
     text:
-      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Μας σήκωσαν ξανά. Αν το έκαναν για κάποιο λόγο, ελπίζω να είναι για να σώσουμε τον DOCTOR.<br>" +
-      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Δόσε μου κάλυψη από μακριά. Εγώ θα κρατήσω το μέτωπο.<br>" +
-      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Και θα μείνουμε μαζί μέχρι να φτάσουμε στον DOCTOR.",
-    character: "FROST NOVA / PATRIOT — ΑΠΟΣΤΟΛΗ ΕΝΕΡΓΟΠΟΙΗΜΕΝΗ",
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> We were brought back. If there is a reason, I hope it is to save the DOCTOR.<br>" +
+      "<span class=\"story-speaker patriot-speaker\">PATRIOT:</span> Cover me from a distance. I will hold the line.<br>" +
+      "<span class=\"story-speaker frost-speaker\">Frost Nova:</span> Then we stand together until we reach the DOCTOR.",
+    character: "FROST NOVA / PATRIOT — OPERATION ACTIVE",
   },
 ];
 
@@ -390,6 +397,7 @@ function updateMetaProgress() {
 
 function playTone(frequency, duration, type = "sine") {
   try {
+    if (gameSettings.volume === 0) return;
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
     const audio = playTone.context || (playTone.context = new AudioContextClass());
@@ -397,7 +405,7 @@ function playTone(frequency, duration, type = "sine") {
     const gain = audio.createGain();
     oscillator.type = type;
     oscillator.frequency.value = frequency;
-    gain.gain.setValueAtTime(0.035, audio.currentTime);
+    gain.gain.setValueAtTime(0.035 * gameSettings.volume / 100, audio.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
     oscillator.connect(gain);
     gain.connect(audio.destination);
@@ -406,6 +414,11 @@ function playTone(frequency, duration, type = "sine") {
   } catch (_) {
     // Audio is optional.
   }
+}
+
+function triggerScreenShake(damage) {
+  if (!gameSettings.screenShake || gameSettings.reducedEffects) return;
+  state.screenShake = Math.max(state.screenShake, Math.min(10, 3 + damage * 0.15));
 }
 
 function updateHud() {
@@ -740,7 +753,7 @@ function showUpgradeChoices() {
 
 function enemyDamage(enemy, damage) {
   enemy.health -= damage;
-  if (document.querySelector("#numbers-setting")?.checked) {
+  if (gameSettings.damageNumbers) {
     state.damageNumbers.push({ x: enemy.x, y: enemy.y, text: String(Math.round(damage)), life: 0.65 });
   }
   if (enemy.health <= 0) defeatEnemy(enemy);
@@ -801,6 +814,7 @@ function endVictory() {
 }
 
 function update(delta) {
+  state.screenShake = Math.max(0, state.screenShake - delta * 30);
   if (state.paused || state.over) return;
   state.elapsed += delta;
   state.wave = Math.floor(state.elapsed / waveDuration) + 1;
@@ -870,7 +884,9 @@ function update(delta) {
     hazard.damageCooldown -= delta;
     if (hazard.warn <= 0 && hazard.life > 0 && hazard.damageCooldown <= 0
       && Math.hypot(state.player.x - hazard.x, state.player.y - hazard.y) < hazard.radius) {
-      state.player.health -= 8 * (1 - state.player.damageReduction);
+      const damage = 8 * (1 - state.player.damageReduction);
+      state.player.health -= damage;
+      triggerScreenShake(damage);
       hazard.damageCooldown = 0.8;
       if (state.player.health <= 0) endGame();
     }
@@ -1006,7 +1022,9 @@ function update(delta) {
       enemy.y += dy / distance * enemySpeed * delta;
     } else if (player.invulnerable <= 0) {
       const contactDamage = enemy.enemyType === "priestess" ? 38 : enemy.enemyType === "boss" ? 28 : enemy.enemyType === "elite" ? 18 : 12;
-      player.health -= contactDamage * (1 - player.damageReduction);
+      const damage = contactDamage * (1 - player.damageReduction);
+      player.health -= damage;
+      triggerScreenShake(damage);
       player.invulnerable = 0.65;
       if (player.health <= 0) {
         player.health = 0;
@@ -1023,7 +1041,9 @@ function update(delta) {
     if (projectile.enemyShot
       && Math.hypot(projectile.x - state.player.x, projectile.y - state.player.y) < projectile.radius + state.player.radius
       && state.player.invulnerable <= 0) {
-      state.player.health -= projectile.damage * (1 - state.player.damageReduction);
+      const damage = projectile.damage * (1 - state.player.damageReduction);
+      state.player.health -= damage;
+      triggerScreenShake(damage);
       state.player.invulnerable = 0.45;
       projectile.expired = true;
       if (state.player.health <= 0) endGame();
@@ -1133,6 +1153,11 @@ function drawBackground() {
 }
 
 function draw() {
+  ctx.save();
+  const shake = gameSettings.screenShake && !gameSettings.reducedEffects ? state.screenShake : 0;
+  if (shake > 0) {
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  }
   drawBackground();
   const cameraX = state.player.x - width / 2;
   const cameraY = state.player.y - height / 2;
@@ -1251,7 +1276,7 @@ function draw() {
       ctx.translate(projectile.x - cameraX, projectile.y - cameraY);
       ctx.fillStyle = "#c5a5ff";
       ctx.shadowColor = "#8c5bd6";
-      ctx.shadowBlur = 16;
+      ctx.shadowBlur = gameSettings.reducedEffects ? 0 : 16;
       ctx.beginPath();
       ctx.arc(0, 0, projectile.radius + 2, 0, Math.PI * 2);
       ctx.fill();
@@ -1261,7 +1286,7 @@ function draw() {
       ctx.translate(projectile.x - cameraX, projectile.y - cameraY);
       ctx.fillStyle = "#a8efff";
       ctx.shadowColor = "#56cced";
-      ctx.shadowBlur = 14;
+      ctx.shadowBlur = gameSettings.reducedEffects ? 0 : 14;
       ctx.rotate(Math.atan2(projectile.vy, projectile.vx));
       ctx.beginPath();
       ctx.moveTo(10, 0);
@@ -1274,7 +1299,7 @@ function draw() {
     } else {
       ctx.fillStyle = "#f3d37e";
       ctx.shadowColor = "#e9b64e";
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = gameSettings.reducedEffects ? 0 : 12;
       ctx.arc(projectile.x - cameraX, projectile.y - cameraY, projectile.radius, 0, Math.PI * 2);
       ctx.fill();
     }
@@ -1290,7 +1315,7 @@ function draw() {
     ctx.strokeStyle = "#f3d37e";
     ctx.lineWidth = 7;
     ctx.shadowColor = "#d6a957";
-    ctx.shadowBlur = 14;
+    ctx.shadowBlur = gameSettings.reducedEffects ? 0 : 14;
     ctx.beginPath();
     ctx.arc(0, 0, state.player.meleeRange * 0.82, -1.25 + progress * 0.2, 1.25 + progress * 0.2);
     ctx.stroke();
@@ -1311,7 +1336,7 @@ function draw() {
     ctx.strokeStyle = effect.type === "melee" ? "#e8bd67" : "#82d9cb";
     ctx.lineWidth = effect.type === "melee" ? 8 : 4;
     ctx.shadowColor = ctx.strokeStyle;
-    ctx.shadowBlur = 16;
+    ctx.shadowBlur = gameSettings.reducedEffects ? 0 : 16;
     ctx.beginPath();
     ctx.arc(0, 0, effect.range * (0.35 + progress * 0.65), 0, Math.PI * 2);
     ctx.stroke();
@@ -1319,10 +1344,12 @@ function draw() {
     ctx.restore();
   }
 
-  for (const particle of state.particles) {
-    ctx.globalAlpha = Math.max(0, particle.life / 0.3);
-    ctx.fillStyle = particle.color;
-    ctx.fillRect(particle.x - cameraX, particle.y - cameraY, 3, 3);
+  if (!gameSettings.reducedEffects) {
+    for (const particle of state.particles) {
+      ctx.globalAlpha = Math.max(0, particle.life / 0.3);
+      ctx.fillStyle = particle.color;
+      ctx.fillRect(particle.x - cameraX, particle.y - cameraY, 3, 3);
+    }
   }
   ctx.globalAlpha = 1;
 
@@ -1346,6 +1373,7 @@ function draw() {
     ctx.drawImage(sprite, -spriteWidth / 2, -spriteHeight / 2, spriteWidth, spriteHeight);
     ctx.restore();
   }
+  ctx.restore();
 }
 
 function frame(timestamp) {
@@ -1448,12 +1476,21 @@ document.querySelector("#victory-restart").addEventListener("click", () => {
 for (const setting of document.querySelectorAll(".settings-grid input")) {
   setting.addEventListener("change", () => {
     const settings = {
-      volume: document.querySelector("#volume-setting").value,
+      volume: Number(document.querySelector("#volume-setting").value),
       shake: document.querySelector("#shake-setting").checked,
       numbers: document.querySelector("#numbers-setting").checked,
       effects: document.querySelector("#effects-setting").checked,
     };
-    try { localStorage.setItem("last-light-settings", JSON.stringify(settings)); } catch (_) {}
+    gameSettings.volume = settings.volume;
+    gameSettings.screenShake = settings.shake;
+    gameSettings.damageNumbers = settings.numbers;
+    gameSettings.reducedEffects = settings.effects;
+    document.querySelector(".game-shell").classList.toggle("reduced-effects", gameSettings.reducedEffects);
+    try {
+      localStorage.setItem("last-light-settings", JSON.stringify(settings));
+    } catch (error) {
+      console.warn("Could not save game settings.", error);
+    }
   });
 }
 
@@ -1500,10 +1537,20 @@ renderStorySlide();
 state = createState();
 try {
   const settings = JSON.parse(localStorage.getItem("last-light-settings") || "{}");
-  if (settings.volume !== undefined) document.querySelector("#volume-setting").value = settings.volume;
-  if (settings.shake !== undefined) document.querySelector("#shake-setting").checked = settings.shake;
-  if (settings.numbers !== undefined) document.querySelector("#numbers-setting").checked = settings.numbers;
-  if (settings.effects !== undefined) document.querySelector("#effects-setting").checked = settings.effects;
-} catch (_) {}
+  const savedVolume = Number(settings.volume);
+  if (settings.volume !== undefined && Number.isFinite(savedVolume)) {
+    gameSettings.volume = Math.min(100, Math.max(0, savedVolume));
+  }
+  if (typeof settings.shake === "boolean") gameSettings.screenShake = settings.shake;
+  if (typeof settings.numbers === "boolean") gameSettings.damageNumbers = settings.numbers;
+  if (typeof settings.effects === "boolean") gameSettings.reducedEffects = settings.effects;
+} catch (error) {
+  console.warn("Could not load saved game settings.", error);
+}
+document.querySelector("#volume-setting").value = String(gameSettings.volume);
+document.querySelector("#shake-setting").checked = gameSettings.screenShake;
+document.querySelector("#numbers-setting").checked = gameSettings.damageNumbers;
+document.querySelector("#effects-setting").checked = gameSettings.reducedEffects;
+document.querySelector(".game-shell").classList.toggle("reduced-effects", gameSettings.reducedEffects);
 updateHud();
 requestAnimationFrame(frame);

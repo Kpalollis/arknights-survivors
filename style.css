@@ -207,6 +207,7 @@ kbd {
     repeating-linear-gradient(90deg, rgb(214 169 87 / 3%) 0 1px, transparent 1px 64px);
   animation: story-vignette 8s ease-in-out infinite alternate;
 }
+.game-shell.reduced-effects .story-vignette { animation: none; }
 @keyframes story-vignette {
   from { opacity: 0.55; transform: scale(1); }
   to { opacity: 1; transform: scale(1.025); }

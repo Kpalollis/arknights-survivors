@@ -17,6 +17,11 @@ Open `index.html` in a modern browser. No build step or dependencies are needed.
 - Attacks are automatic.
 - Choose an upgrade with the mouse when you level up.
 - After defeat, choose the operator again to start a new operation.
+- Press **Escape** to pause and adjust volume, screen shake, damage numbers, and
+  visual effects.
+
+The story intro is in English. Game settings and run statistics are saved in
+the browser's local storage.
 
 ## Artwork
 
