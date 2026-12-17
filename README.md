@@ -23,3 +23,4 @@ Open `index.html` in a modern browser. No build step or dependencies are needed.
 Choose between Frost Nova, PATRIOT, and Absinthe. Character and enemy artwork
 is organized into folders under [`assets/`](assets/); see
 [`assets/README.md`](assets/README.md) for the folder structure.
+link: https://kpalollis.github.io/arknights-survivors/
